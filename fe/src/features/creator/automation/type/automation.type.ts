@@ -20,6 +20,14 @@ export interface TargetYouTubeChannelConfig {
 }
 
 export type ProcessingMode = "both" | "vietsub" | "dubbing" | "download_only";
+export type TitleMode = "auto_number" | "original_title";
+
+export interface PlatformTitleConfig {
+  title_mode: TitleMode;
+  custom_title_prefix: string;
+  hashtags: string;
+  auto_add_title_tag: boolean;
+}
 
 export interface DualSourceConfig {
   enabled: boolean;
@@ -42,10 +50,12 @@ export interface AutomationCampaign {
   target_pages: TargetPageConfig[];
   target_youtube_channels?: TargetYouTubeChannelConfig[];
   caption_template: string;
-  title_mode?: "auto_number" | "original_title";
+  title_mode?: TitleMode;
   custom_title_prefix?: string;
   hashtags?: string;
   auto_add_title_tag: boolean;
+  fb_title_config?: PlatformTitleConfig | null;
+  yt_title_config?: PlatformTitleConfig | null;
   crawl_interval_minutes: number;
   only_today: boolean;
   max_video_age_hours?: number;
@@ -80,10 +90,12 @@ export interface AutomationCampaignCreatePayload {
   target_pages: TargetPageConfig[];
   target_youtube_channels?: TargetYouTubeChannelConfig[];
   caption_template?: string;
-  title_mode?: "auto_number" | "original_title";
+  title_mode?: TitleMode;
   custom_title_prefix?: string;
   hashtags?: string;
   auto_add_title_tag?: boolean;
+  fb_title_config?: PlatformTitleConfig | null;
+  yt_title_config?: PlatformTitleConfig | null;
   crawl_interval_minutes?: number;
   only_today?: boolean;
   max_video_age_hours?: number;
@@ -111,10 +123,12 @@ export interface AutomationCampaignUpdatePayload {
   target_pages?: TargetPageConfig[];
   target_youtube_channels?: TargetYouTubeChannelConfig[];
   caption_template?: string;
-  title_mode?: "auto_number" | "original_title";
+  title_mode?: TitleMode;
   custom_title_prefix?: string;
   hashtags?: string;
   auto_add_title_tag?: boolean;
+  fb_title_config?: PlatformTitleConfig | null;
+  yt_title_config?: PlatformTitleConfig | null;
   crawl_interval_minutes?: number;
   only_today?: boolean;
   max_video_age_hours?: number;
