@@ -221,6 +221,14 @@ export const useNotificationSocket = () => {
             queryClient.invalidateQueries({ queryKey: ["creator", "automation-logs"] });
             queryClient.invalidateQueries({ queryKey: ["creator", "automation-posted-videos"] });
           }
+          if (
+            payload.event === "NOTIFICATION_NEW" &&
+            String((payload as { data?: { type?: string } })?.data?.type || "").startsWith("MEETING_")
+          ) {
+            queryClient.invalidateQueries({ queryKey: ["shared", "meetings"] });
+            queryClient.invalidateQueries({ queryKey: ["shared", "meeting-detail"] });
+            queryClient.invalidateQueries({ queryKey: ["shared", "meeting-knocks"] });
+          }
         } catch {
           // ignore parsing error
         }

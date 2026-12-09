@@ -90,6 +90,11 @@ export const PublicSidebar: React.FC = () => {
       icon: FaMusic,
     },
     {
+      label: "Lịch Họp & Meet",
+      href: "/meetings",
+      icon: FaVideo,
+    },
+    {
       label: "Kho File & Audio",
       href: "/creator/storage",
       icon: FaFolderOpen,
