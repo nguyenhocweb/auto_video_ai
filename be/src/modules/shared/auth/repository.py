@@ -55,6 +55,44 @@ class AuthMongoRepository:
             users.append(doc)
         return users
 
+    async def search_active_users(
+        self, query_text: Optional[str] = None, limit: int = 50
+    ) -> List[Dict[str, Any]]:
+        """Tìm danh sách tài khoản đang hoạt động để mời tham gia cuộc họp."""
+        filter_q: Dict[str, Any] = {"status": {"$ne": "BLOCKED"}}
+        if query_text and query_text.strip():
+            q = query_text.strip()
+            filter_q["$or"] = [
+                {"full_name": {"$regex": q, "$options": "i"}},
+                {"email": {"$regex": q, "$options": "i"}},
+            ]
+        cursor = self.users_col.find(filter_q).sort("full_name", 1).limit(limit)
+        items: List[Dict[str, Any]] = []
+        async for doc in cursor:
+            doc["id"] = str(doc["_id"])
+            items.append(doc)
+        return items
+
+    async def get_users_by_ids(self, user_ids: List[str]) -> List[Dict[str, Any]]:
+        """Lấy danh sách người dùng theo mảng ID."""
+        if not user_ids:
+            return []
+        oids = [ObjectId(uid) for uid in user_ids if ObjectId.is_valid(uid)]
+        or_clauses: List[Dict[str, Any]] = []
+        if oids:
+            or_clauses.append({"_id": {"$in": oids}})
+        raw_ids = [uid for uid in user_ids if not ObjectId.is_valid(uid)]
+        if raw_ids:
+            or_clauses.append({"_id": {"$in": raw_ids}})
+        if not or_clauses:
+            return []
+        cursor = self.users_col.find({"$or": or_clauses, "status": {"$ne": "BLOCKED"}})
+        items: List[Dict[str, Any]] = []
+        async for doc in cursor:
+            doc["id"] = str(doc["_id"])
+            items.append(doc)
+        return items
+
     async def count_users(self) -> int:
         return await self.users_col.count_documents({})
 

@@ -24,6 +24,9 @@ from src.modules.admin.users.router import admin_users_router
 from src.modules.admin.voices.router import admin_voices_router
 from src.modules.admin.settings.router import admin_settings_router
 from src.modules.shared.ws.notification_ws import ws_router
+from src.modules.shared.meetings.router import meetings_router
+from src.modules.shared.meetings.room_router import meeting_rooms_router, meeting_ws_router
+from src.modules.shared.meetings.reminder_worker import MeetingReminderScheduler
 from src.modules.creator.automation.scheduler import AutomationScheduler
 
 app = FastAPI(
@@ -47,18 +50,23 @@ app.add_middleware(
 async def startup_event():
     """Khởi động bộ lập lịch Automation cào và đăng video tự động."""
     AutomationScheduler.get_instance().start()
+    MeetingReminderScheduler.get_instance().start()
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Dừng các background tasks khi tắt server."""
     AutomationScheduler.get_instance().stop()
+    MeetingReminderScheduler.get_instance().stop()
 
 
 # Đăng ký Routers Core: Auth, Admin, Automation, Crawl & Publish
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(ws_router, prefix="/api/v1")
+app.include_router(meetings_router, prefix="/api/v1")
+app.include_router(meeting_rooms_router, prefix="/api/v1")
+app.include_router(meeting_ws_router, prefix="/api/v1")
 app.include_router(video_router, prefix="/api/v1/creator")
 app.include_router(inspector_router, prefix="/api/v1/creator")
 app.include_router(facebook_router, prefix="/api/v1/creator")
