@@ -82,7 +82,7 @@ export const TargetYouTubeChannelSelector: React.FC<TargetYouTubeChannelSelector
         <p className="text-[10px] text-gray-400 italic px-1">
           {videoType === "video"
             ? "*Video Thường: Tự động ghép khung 16:9 ngang kèm nền mờ để YouTube nhận diện đúng Video dài."
-            : "*Shorts: Tự động ghép khung 9:16 dọc kèm nền mờ nếu video sai tỷ lệ, chống bị YouTube phân loại thành Video dài."}
+            : "*Shorts (≤ 60s): Nếu video dài quá 60s, hệ thống tự động chuyển sang đăng Video Thường (16:9) thay vì bỏ/xóa video."}
         </p>
       </div>
 

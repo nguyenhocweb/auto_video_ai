@@ -91,14 +91,19 @@ class StoryboardPublisher:
             err = yt_res.error or "Lỗi không xác định khi đăng YouTube Shorts"
             raise RuntimeError(f"Đăng YouTube Shorts thất bại: {err}")
 
-        shorts_link = yt_res.shorts_url or "https://youtube.com/shorts"
+        is_long_yt = yt_res.video_type == "video"
+        post_link = (yt_res.video_url or yt_res.watch_url or yt_res.shorts_url) if is_long_yt else (yt_res.shorts_url or "https://youtube.com/shorts")
         return StoryboardPublishResponse(
             success=True,
             platform="youtube",
             channel_title=req.channel_id,
-            post_url=shorts_link,
+            post_url=post_link,
             title=yt_res.title or req.title,
-            message=f"Đã xuất bản thành công video lên Kênh YouTube Shorts!",
+            message=(
+                "Video vượt ngưỡng Shorts, đã tự động xuất bản sang Video Thường (16:9) trên YouTube!"
+                if yt_res.switched_to_long or is_long_yt
+                else "Đã xuất bản thành công video lên Kênh YouTube Shorts!"
+            ),
         )
 
     @staticmethod
@@ -127,7 +132,11 @@ class StoryboardPublisher:
             channel_title=page_name,
             post_url=reel_url,
             title=req.title,
-            message=f"Đã xuất bản thành công video lên Facebook Reels ({page_name})!",
+            message=(
+                f"Video dài vượt giới hạn Reels, đã tự động chuyển sang đăng Video Dài (Feed) lên ({page_name})!"
+                if fb_res.switched_to_long or fb_res.post_type == "feed"
+                else f"Đã xuất bản thành công video lên Facebook Reels ({page_name})!"
+            ),
         )
 
     @staticmethod

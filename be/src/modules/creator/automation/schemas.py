@@ -176,6 +176,8 @@ class PublishedPageResult(BaseModel):
     success: bool
     video_id: Optional[str] = None
     reel_url: Optional[str] = None
+    post_type: Optional[str] = None
+    switched_to_long: bool = False
     error: Optional[str] = None
 
 
@@ -187,6 +189,7 @@ class PublishedYouTubeResult(BaseModel):
     shorts_url: Optional[str] = None
     watch_url: Optional[str] = None
     video_type: Optional[str] = "shorts"
+    switched_to_long: bool = False
     error: Optional[str] = None
 
 

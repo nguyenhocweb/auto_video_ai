@@ -145,13 +145,16 @@ export const PostedVideosArchiveTable: React.FC = () => {
                         >
                           <FaFacebook className="text-[9px]" />
                           <span className="truncate max-w-[100px]">{p.page_name}</span>
+                          {(p.switched_to_long || p.post_type === "feed") && (
+                            <span className="text-[9px] font-bold text-blue-800">(Feed)</span>
+                          )}
                           {p.reel_url && (
                             <a
                               href={p.reel_url}
                               target="_blank"
                               rel="noreferrer"
                               className="text-blue-600 hover:text-blue-800 ml-0.5"
-                              title="Xem Reel trên Facebook"
+                              title={p.post_type === "feed" ? "Xem Video Dài trên Facebook" : "Xem Reel trên Facebook"}
                             >
                               <FaExternalLinkAlt className="text-[8px]" />
                             </a>
@@ -164,26 +167,33 @@ export const PostedVideosArchiveTable: React.FC = () => {
                         : item.published_youtube
                         ? [item.published_youtube]
                         : []
-                      ).map((yt, yIdx) => (
-                        <div
-                          key={`yt-posted-${yIdx}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-medium bg-red-50 text-red-700 border border-red-200"
-                        >
-                          <FaYoutube className="text-[10px] text-red-600" />
-                          <span>{yt.channel_title || "Shorts"}</span>
-                          {yt.shorts_url && (
-                            <a
-                              href={yt.shorts_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-red-600 hover:text-red-800 ml-0.5"
-                              title="Xem Shorts trên YouTube"
-                            >
-                              <FaExternalLinkAlt className="text-[8px]" />
-                            </a>
-                          )}
-                        </div>
-                      ))}
+                      ).map((yt, yIdx) => {
+                        const isLongYt = yt.video_type === "video";
+                        const ytHref = isLongYt ? (yt.watch_url || yt.shorts_url) : (yt.shorts_url || yt.watch_url);
+                        return (
+                          <div
+                            key={`yt-posted-${yIdx}`}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-medium bg-red-50 text-red-700 border border-red-200"
+                          >
+                            <FaYoutube className="text-[10px] text-red-600" />
+                            <span>{yt.channel_title || (isLongYt ? "Video" : "Shorts")}</span>
+                            {(yt.switched_to_long || isLongYt) && (
+                              <span className="text-[9px] font-bold text-red-800">(Video dài)</span>
+                            )}
+                            {ytHref && (
+                              <a
+                                href={ytHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-red-600 hover:text-red-800 ml-0.5"
+                                title={isLongYt ? "Xem Video trên YouTube" : "Xem Shorts trên YouTube"}
+                              >
+                                <FaExternalLinkAlt className="text-[8px]" />
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </td>
                 </tr>

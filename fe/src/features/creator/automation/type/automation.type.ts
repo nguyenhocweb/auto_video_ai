@@ -161,6 +161,8 @@ export interface PublishedPageResult {
   success: boolean;
   video_id?: string;
   reel_url?: string;
+  post_type?: string;
+  switched_to_long?: boolean;
   error?: string;
 }
 
@@ -170,6 +172,9 @@ export interface PublishedYouTubeResult {
   success: boolean;
   video_id?: string;
   shorts_url?: string;
+  watch_url?: string;
+  video_type?: string;
+  switched_to_long?: boolean;
   error?: string;
 }
 

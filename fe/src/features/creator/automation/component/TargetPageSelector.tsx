@@ -79,8 +79,8 @@ export const TargetPageSelector: React.FC<TargetPageSelectorProps> = ({
         </div>
         <p className="text-[10px] text-gray-400 italic px-1">
           {postType === "feed"
-            ? "*Bài viết (Feed): Đăng video lên bảng tin trang Fanpage."
-            : "*Thước phim (Reels): Đăng video vào mục Facebook Reels tự động."}
+            ? "*Bài viết (Feed): Đăng video dài lên bảng tin trang Fanpage."
+            : "*Thước phim (Reels ≤ 90s): Nếu video dài quá 90s, hệ thống tự động chuyển sang đăng Video Dài (Bài viết Feed) thay vì bỏ/xóa video."}
         </p>
       </div>
 
