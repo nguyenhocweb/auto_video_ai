@@ -6,8 +6,13 @@ import { Toaster } from "sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Video AI - AI Voice & Video Automation Studio",
-  description: "Nền tảng tự động hóa Video và tạo giọng đọc AI (OmniVoice & Voice Cloning)",
+  title: "GN Social Studio — Kết nối & Quản lý Kênh Mạng Xã Hội",
+  description:
+    "Nền tảng kết nối tài khoản chính thức, đồng bộ dữ liệu và quản lý tập trung Facebook Fanpage & Kênh TikTok qua OAuth 2.0.",
+  icons: {
+    icon: "/gn-logo.png",
+    apple: "/gn-logo.png",
+  },
   other: {
     "tiktok-developers-site-verification": "XdyjI5xToVqWAh29lHyxrjKOX9fzgTj2",
   },
