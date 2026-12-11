@@ -27,11 +27,12 @@ from src.modules.shared.ws.notification_ws import ws_router
 from src.modules.shared.meetings.router import meetings_router
 from src.modules.shared.meetings.room_router import meeting_rooms_router, meeting_ws_router
 from src.modules.shared.meetings.reminder_worker import MeetingReminderScheduler
+from src.modules.shared.social_public.router import social_public_router
 from src.modules.creator.automation.scheduler import AutomationScheduler
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Backend API nền tảng Video AI Automation (Core Management, Crawl & Publish)",
+    description="Backend API nền tảng GN Social Studio — Kết nối kênh & quản lý nội dung",
     version="1.0.0",
 )
 
@@ -60,7 +61,8 @@ async def shutdown_event():
     MeetingReminderScheduler.get_instance().stop()
 
 
-# Đăng ký Routers Core: Auth, Admin, Automation, Crawl & Publish
+# Đăng ký Routers Core & Public Social Connect
+app.include_router(social_public_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(ws_router, prefix="/api/v1")
@@ -97,12 +99,12 @@ async def home_page():
     return """<!DOCTYPE html>
 <html>
 <head>
-    <title>Auto Video AI Studio</title>
+    <title>GN Social Studio</title>
     <meta name="tiktok-developers-site-verification" content="ExEJvY6WIw6HL5yDRx1sXyMPE9NjdKtp">
 </head>
 <body style="font-family:sans-serif;padding:40px;line-height:1.6;">
-    <h1>Auto Video AI Studio</h1>
-    <p>AI Video creation and content automation platform for creators.</p>
+    <h1>GN Social Studio</h1>
+    <p>Official channel connection and social media management workspace for Facebook Pages and TikTok Creators.</p>
     <p><a href="/terms">Terms of Service</a> | <a href="/privacy">Privacy Policy</a></p>
 </body>
 </html>"""
@@ -113,12 +115,12 @@ async def terms_page():
     return """<!DOCTYPE html>
 <html>
 <head>
-    <title>Terms of Service - Auto Video AI</title>
+    <title>Terms of Service - GN Social Studio</title>
     <meta name="tiktok-developers-site-verification" content="ExEJvY6WIw6HL5yDRx1sXyMPE9NjdKtp">
 </head>
 <body style="font-family:sans-serif;padding:40px;line-height:1.6;">
     <h1>Terms of Service</h1>
-    <p>Welcome to Auto Video AI. By accessing or using our platform, you agree to comply with our terms.</p>
+    <p>Welcome to GN Social Studio. By accessing or using our platform, you agree to comply with our terms and platform API guidelines.</p>
 </body>
 </html>"""
 
@@ -133,12 +135,12 @@ async def privacy_page():
     return """<!DOCTYPE html>
 <html>
 <head>
-    <title>Privacy Policy - Auto Video AI</title>
+    <title>Privacy Policy - GN Social Studio</title>
     <meta name="tiktok-developers-site-verification" content="ExEJvY6WIw6HL5yDRx1sXyMPE9NjdKtp">
 </head>
 <body style="font-family:sans-serif;padding:40px;line-height:1.6;">
     <h1>Privacy Policy</h1>
-    <p>Auto Video AI respects your privacy. We only use authorized access tokens to publish videos as requested by you.</p>
+    <p>GN Social Studio respects your privacy. We only process authorized OAuth tokens and Graph API permissions strictly to display connected channels and publish creator-approved content.</p>
 </body>
 </html>"""
 

@@ -11,6 +11,7 @@ from src.modules.creator.tiktok.schemas import (
     TikTokVideoListResponse,
 )
 from src.modules.creator.tiktok.service import TikTokService
+from src.modules.shared.social_public.service import resolve_tiktok_redirect_path
 
 logger = logging.getLogger("tiktok_router")
 
@@ -53,16 +54,19 @@ async def oauth_callback(
     """TikTok chuyển hướng về endpoint này sau khi người dùng cấp quyền."""
     user_id = "default_user"
     fe_origin = "https://nguyen-video.vercel.app"
+    fe_path = "/creator/tiktok"
 
     if state:
         if "___" in state:
-            parts = state.split("___", 1)
+            parts = state.split("___", 2)
             user_id = parts[0] or user_id
             fe_origin = parts[1] or fe_origin
+            if len(parts) > 2:
+                fe_path = resolve_tiktok_redirect_path(parts[2])
         else:
             user_id = state
 
-    fe_redirect = f"{fe_origin.rstrip('/')}/creator/tiktok"
+    fe_redirect = f"{fe_origin.rstrip('/')}{fe_path}"
     if error:
         logger.warning(f"TikTok OAuth từ chối: {error} - {error_description}")
         return RedirectResponse(f"{fe_redirect}?tiktok_error={error}")
