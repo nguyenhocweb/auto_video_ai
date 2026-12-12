@@ -6,7 +6,6 @@ import {
   FaCheckCircle,
   FaFacebook,
   FaKey,
-  FaShieldAlt,
   FaSyncAlt,
   FaTrash,
 } from "react-icons/fa";
@@ -21,6 +20,9 @@ import {
 } from "../hook/usePublicFbPageMedia";
 import { useDisconnectPublicFb } from "../hook/useDisconnectPublicFb";
 import { publicSocialService } from "../service/public-social.service";
+import { usePublicLang } from "../context/public-lang.context";
+import { facebookCopy } from "../i18n/facebook.i18n";
+import { commonCopy } from "../i18n/common.i18n";
 import { PublicNavbar } from "./PublicNavbar";
 import { PublicFooter } from "./PublicFooter";
 import { PublicFbPageGrid } from "./PublicFbPageGrid";
@@ -30,6 +32,10 @@ import { PublicFbTokenModal } from "./PublicFbTokenModal";
 
 export const PublicFbConnectView: React.FC = () => {
   const queryClient = useQueryClient();
+  const { lang } = usePublicLang();
+  const t = facebookCopy[lang];
+  const common = commonCopy[lang];
+
   const [selectedPage, setSelectedPage] = useState<FacebookPage | null>(null);
   const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -37,8 +43,12 @@ export const PublicFbConnectView: React.FC = () => {
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const { data: tokenStatus, refetch: refetchStatus } = usePublicFbStatus();
-  const { data: pages = [], isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } =
-    usePublicFbPages();
+  const {
+    data: pages = [],
+    isLoading: isLoadingPages,
+    isFetching: isFetchingPages,
+    refetch: refetchPages,
+  } = usePublicFbPages();
   const disconnectMutation = useDisconnectPublicFb();
 
   useEffect(() => {
@@ -75,12 +85,15 @@ export const PublicFbConnectView: React.FC = () => {
       const res = await disconnectMutation.mutateAsync();
       setIsConfirmOpen(false);
       setSelectedPage(null);
-      setNotice({ type: "success", text: res.message });
-    } catch {
       setNotice({
-        type: "error",
-        text: "Không thể ngắt kết nối phiên Facebook lúc này, vui lòng thử lại.",
+        type: "success",
+        text:
+          lang === "en"
+            ? "Disconnected Facebook session and deleted stored tokens."
+            : res.message,
       });
+    } catch {
+      setNotice({ type: "error", text: t.disconnectFail });
     }
   };
 
@@ -89,7 +102,7 @@ export const PublicFbConnectView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
-      <PublicNavbar showBackToHome />
+      <PublicNavbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <FadeIn duration={300}>
@@ -102,12 +115,14 @@ export const PublicFbConnectView: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-                      Kết nối &amp; Quản lý Facebook Fanpage
+                      {t.pageTitle}
                     </h1>
                     {tokenStatus?.is_valid ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        {tokenStatus.token_type_label || "Token Đang Hoạt Động"}
+                        {lang === "en"
+                          ? t.tokenActiveFallback
+                          : tokenStatus.token_type_label || t.tokenActiveFallback}
                       </span>
                     ) : (
                       <button
@@ -116,13 +131,18 @@ export const PublicFbConnectView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
                       >
                         <span className="h-2 w-2 rounded-full bg-amber-500" />
-                        {tokenStatus?.has_token ? "Token cần cập nhật" : "Chưa kết nối Token (Bấm để thêm Fanpage)"}
+                        {tokenStatus?.has_token ? t.tokenNeedsUpdate : t.tokenNotConnectedPrompt}
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-stone-600 mt-1">
-                    Liên kết Fanpage Facebook thông qua Meta Graph API v20.0, đồng bộ thông số trang và thu hồi quyền bất cứ lúc nào.
-                  </p>
+                  <p className="text-xs text-stone-600 mt-1">{t.pageSubtitle}</p>
+                  {tokenStatus?.saved_in_db && tokenStatus?.client_ip && (
+                    <p className="text-[11px] text-stone-500 mt-1">
+                      {lang === "en"
+                        ? `Configuration saved to database for IP: ${tokenStatus.client_ip}`
+                        : `Đã lưu cấu hình lên hệ thống theo IP máy: ${tokenStatus.client_ip}`}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -133,7 +153,7 @@ export const PublicFbConnectView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#1877F2] hover:bg-[#1465D1] rounded-xl transition-colors cursor-pointer"
                 >
                   <FaKey className="text-xs" />
-                  <span>Cập nhật Token</span>
+                  <span>{t.btnUpdateToken}</span>
                 </button>
 
                 <button
@@ -143,7 +163,7 @@ export const PublicFbConnectView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <FaSyncAlt className={`text-xs ${isSyncing ? "animate-spin text-[#1877F2]" : ""}`} />
-                  <span>{isSyncing ? "Đang đồng bộ..." : "Đồng bộ"}</span>
+                  <span>{isSyncing ? t.btnSyncing : t.btnSync}</span>
                 </button>
 
                 {hasConnectedSession && (
@@ -153,7 +173,7 @@ export const PublicFbConnectView: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-colors cursor-pointer"
                   >
                     <FaTrash className="text-[11px]" />
-                    <span>Ngắt kết nối</span>
+                    <span>{t.btnDisconnect}</span>
                   </button>
                 )}
               </div>
@@ -176,7 +196,7 @@ export const PublicFbConnectView: React.FC = () => {
                   onClick={() => setNotice(null)}
                   className="font-bold opacity-70 hover:opacity-100 cursor-pointer"
                 >
-                  Đóng
+                  {common.closeBtn}
                 </button>
               </div>
             )}
@@ -208,20 +228,6 @@ export const PublicFbConnectView: React.FC = () => {
                 />
               </>
             )}
-
-            <section className="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
-                <FaShieldAlt className="text-[#8C6324]" />
-                <h2>Minh bạch phạm vi quyền Meta Graph API</h2>
-              </div>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Trang kết nối này cho phép quản trị viên Fanpage kiểm tra luồng liên kết tài khoản trực tiếp không cần đăng nhập hệ thống nội bộ. Các quyền{" "}
-                <code className="bg-stone-100 px-1 rounded">pages_show_list</code>,{" "}
-                <code className="bg-stone-100 px-1 rounded">pages_read_engagement</code>,{" "}
-                <code className="bg-stone-100 px-1 rounded">pages_read_user_content</code> và{" "}
-                <code className="bg-stone-100 px-1 rounded">pages_manage_posts</code> chỉ được sử dụng cho các Trang được bạn ủy quyền rõ ràng. Bạn có thể bấm nút &ldquo;Ngắt kết nối&rdquo; để xóa hoàn toàn mã truy cập khỏi phiên hiện tại.
-              </p>
-            </section>
           </div>
         </FadeIn>
       </main>
@@ -240,9 +246,10 @@ export const PublicFbConnectView: React.FC = () => {
         onConfirm={handleConfirmDisconnect}
         isLoading={disconnectMutation.isPending}
         isDangerous
-        title="Ngắt kết nối phiên Facebook?"
-        message="Hệ thống sẽ xóa Access Token và danh sách Fanpage đã đồng bộ trong phiên trình duyệt này."
-        confirmText="Ngắt kết nối ngay"
+        title={t.confirmTitle}
+        message={t.confirmMessage}
+        confirmText={t.confirmAction}
+        cancelText={t.modalCancel}
       />
     </div>
   );

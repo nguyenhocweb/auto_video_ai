@@ -16,6 +16,8 @@ import {
 } from "@/src/features/creator/tiktok/type/tiktok.type";
 import { Table } from "@/src/core/components/ui/Table";
 import { formatVietnamTime } from "@/src/core/lib/date-utils";
+import { usePublicLang } from "../context/public-lang.context";
+import { tiktokCopy } from "../i18n/tiktok.i18n";
 
 interface PublicTikTokVideosSectionProps {
   channel: TikTokChannelItem;
@@ -28,6 +30,10 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
   videos,
   isLoading,
 }) => {
+  const { lang } = usePublicLang();
+  const t = tiktokCopy[lang];
+  const numLocale = lang === "en" ? "en-US" : "vi-VN";
+
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -45,16 +51,16 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 pb-2.5">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-stone-900 text-white w-fit">
           <SiTiktok />
-          <span>Thước phim &amp; Video ({videos.length})</span>
+          <span>
+            {t.sectionVideosTitle} ({videos.length})
+          </span>
         </div>
-        <span className="text-xs text-stone-500">
-          Dữ liệu đồng bộ trực tiếp từ TikTok Open API v2
-        </span>
+        <span className="text-xs text-stone-500">{t.sectionSourceNote}</span>
       </div>
 
       {isLoading ? (
         <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
-          Đang tải danh sách Video từ TikTok Open API v2...
+          {t.loadingVideos}
         </div>
       ) : videos.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-stone-200 p-10 text-center space-y-2">
@@ -62,11 +68,12 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
             <SiTiktok />
           </div>
           <h3 className="text-sm font-bold text-stone-800">
-            Chưa có video nào trên kênh {channel.display_name}
+            {t.emptyVideosTitlePrefix} {channel.display_name}
           </h3>
           <p className="text-xs text-stone-500 max-w-md mx-auto">
-            Kênh này chưa có video công khai được đồng bộ hoặc phiên ủy quyền chưa kích hoạt quyền{" "}
-            <code className="bg-stone-100 px-1 rounded">video.list</code>.
+            {t.emptyVideosDescPre}
+            <code className="bg-stone-100 px-1 rounded">video.list</code>
+            {t.emptyVideosDescPost}
           </p>
         </div>
       ) : (
@@ -83,12 +90,12 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-stone-50 border-b border-stone-100 text-[11px] font-bold text-stone-500 uppercase">
-                <th className="py-3 px-4">Video</th>
-                <th className="py-3 px-4">Thời lượng</th>
-                <th className="py-3 px-4">Thời gian đăng</th>
-                <th className="py-3 px-4 text-right">Lượt xem</th>
-                <th className="py-3 px-4 text-right">Tương tác</th>
-                <th className="py-3 px-4 text-center">Xem trên TikTok</th>
+                <th className="py-3 px-4">{t.colVideo}</th>
+                <th className="py-3 px-4">{t.colDuration}</th>
+                <th className="py-3 px-4">{t.colPublishedAt}</th>
+                <th className="py-3 px-4 text-right">{t.colViews}</th>
+                <th className="py-3 px-4 text-right">{t.colEngagement}</th>
+                <th className="py-3 px-4 text-center">{t.colOpenOnTikTok}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-xs">
@@ -106,27 +113,27 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
                   <td className="py-3 px-4 text-stone-500 whitespace-nowrap">
                     {video.create_time
                       ? formatVietnamTime(new Date(video.create_time * 1000))
-                      : "Chưa rõ"}
+                      : t.unknownTime}
                   </td>
                   <td className="py-3 px-4 text-right tabular-nums text-stone-700">
                     <span className="inline-flex items-center gap-1">
                       <FaEye className="text-stone-400" />
-                      {(video.view_count || 0).toLocaleString("vi-VN")}
+                      {(video.view_count || 0).toLocaleString(numLocale)}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right tabular-nums text-stone-700 whitespace-nowrap">
                     <span className="inline-flex items-center gap-2.5">
                       <span className="inline-flex items-center gap-1">
                         <FaHeart className="text-rose-500" />
-                        {(video.like_count || 0).toLocaleString("vi-VN")}
+                        {(video.like_count || 0).toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <FaComment className="text-stone-400" />
-                        {(video.comment_count || 0).toLocaleString("vi-VN")}
+                        {(video.comment_count || 0).toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <FaShare className="text-stone-400" />
-                        {(video.share_count || 0).toLocaleString("vi-VN")}
+                        {(video.share_count || 0).toLocaleString(numLocale)}
                       </span>
                     </span>
                   </td>
@@ -138,7 +145,7 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-stone-900 hover:underline"
                       >
-                        <span>Mở</span>
+                        <span>{t.openLink}</span>
                         <FaExternalLinkAlt className="text-[10px]" />
                       </a>
                     ) : (

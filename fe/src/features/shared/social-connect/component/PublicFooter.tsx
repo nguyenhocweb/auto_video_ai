@@ -2,9 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePublicLang } from "../context/public-lang.context";
+import { commonCopy } from "../i18n/common.i18n";
 
 export const PublicFooter: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const { lang } = usePublicLang();
+  const t = commonCopy[lang];
 
   return (
     <footer className="border-t border-stone-200/90 bg-white mt-16">
@@ -17,35 +21,35 @@ export const PublicFooter: React.FC = () => {
           />
           <div>
             <p className="text-sm font-bold text-stone-900">GN Social Studio</p>
-            <p className="text-xs text-stone-500">
-              Công cụ kết nối Fanpage Facebook và Kênh TikTok qua API chính thức.
-            </p>
+            <p className="text-xs text-stone-500">{t.footerDesc}</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-stone-600">
           <Link href="/connect/facebook" className="hover:text-stone-900 transition-colors">
-            Kết nối Facebook
+            {t.navFacebook}
           </Link>
           <Link href="/connect/tiktok" className="hover:text-stone-900 transition-colors">
-            Kết nối TikTok
+            {t.navTikTok}
           </Link>
           <Link href="/privacy" className="hover:text-stone-900 transition-colors">
-            Privacy Policy
+            {t.navPrivacy}
           </Link>
           <Link href="/privacy#data-deletion" className="hover:text-stone-900 transition-colors">
-            Xóa dữ liệu người dùng
+            {t.footerDataDeletion}
           </Link>
           <Link href="/terms" className="hover:text-stone-900 transition-colors">
-            Terms of Service
+            {t.navTerms}
           </Link>
         </div>
       </div>
 
       <div className="border-t border-stone-100 bg-[#FAF9F5]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-stone-500">
-          <span>&copy; {currentYear} GN Social Studio. Vận hành tại nguyen-video.vercel.app</span>
-          <span>Hỗ trợ kỹ thuật: support@nguyen-video.vercel.app</span>
+          <span>
+            &copy; {currentYear} {t.footerDomainNote}
+          </span>
+          <span>{t.footerSupport}</span>
         </div>
       </div>
     </footer>

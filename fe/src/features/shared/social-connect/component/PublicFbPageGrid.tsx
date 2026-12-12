@@ -12,6 +12,8 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { FacebookPage } from "@/src/features/creator/facebook/type/facebook.type";
+import { usePublicLang } from "../context/public-lang.context";
+import { facebookCopy } from "../i18n/facebook.i18n";
 
 interface PublicFbPageGridProps {
   pages: FacebookPage[];
@@ -34,7 +36,10 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
   onOpenConnectModal,
   isTokenExpired = false,
 }) => {
+  const { lang } = usePublicLang();
+  const t = facebookCopy[lang];
   const loadingActive = isLoading || isFetching;
+  const numLocale = lang === "en" ? "en-US" : "vi-VN";
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 shadow-sm space-y-4">
@@ -46,18 +51,16 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-stone-900">
-                Danh sách Fanpage quản lý ({pages.length})
+                {t.gridTitlePrefix} ({pages.length})
               </h2>
               {loadingActive && (
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1877F2] border border-blue-100">
                   <FaSyncAlt className="animate-spin text-[10px]" />
-                  Đang đồng bộ...
+                  {t.gridSyncing}
                 </span>
               )}
             </div>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Chọn một Fanpage bên dưới để xem chỉ số tương tác và danh sách bài viết công khai
-            </p>
+            <p className="text-xs text-stone-500 mt-0.5">{t.gridSubtitle}</p>
           </div>
         </div>
 
@@ -68,7 +71,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded-lg transition-colors cursor-pointer"
           >
             <FaKey className="text-amber-700 text-xs" />
-            <span>Cập nhật Token</span>
+            <span>{t.btnUpdateToken}</span>
           </button>
 
           <button
@@ -78,7 +81,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
             className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:text-[#1877F2] bg-stone-50 hover:bg-blue-50 border border-stone-200/80 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
           >
             <FaSyncAlt className={`text-xs ${loadingActive ? "animate-spin text-[#1877F2]" : ""}`} />
-            <span>Làm mới</span>
+            <span>{t.btnRefresh}</span>
           </button>
         </div>
       </div>
@@ -88,10 +91,8 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
           <div className="flex items-start gap-2.5 text-amber-950">
             <FaExclamationTriangle className="text-amber-600 text-base shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <p className="font-bold">Access Token hiện tại đã hết hạn hoặc bị thu hồi</p>
-              <p className="text-amber-800 text-[11px]">
-                Vui lòng cập nhật mã truy cập mới để tiếp tục đồng bộ danh sách Fanpage từ Meta.
-              </p>
+              <p className="font-bold">{t.expiredTitle}</p>
+              <p className="text-amber-800 text-[11px]">{t.expiredDesc}</p>
             </div>
           </div>
           <button
@@ -99,7 +100,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
             onClick={onOpenConnectModal}
             className="px-3 py-1.5 bg-amber-700 text-white rounded-lg text-xs font-bold hover:bg-amber-800 shrink-0 cursor-pointer"
           >
-            Cập nhật Token ngay
+            {t.expiredAction}
           </button>
         </div>
       )}
@@ -124,10 +125,8 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
             <FaFacebook />
           </div>
           <div>
-            <p className="text-sm font-bold text-stone-800">Chưa có Fanpage nào được kết nối</p>
-            <p className="text-xs text-stone-500 mt-1 max-w-md mx-auto">
-              Nhấn nút bên dưới để nhập Meta Access Token và tải danh sách Fanpage do bạn quản trị.
-            </p>
+            <p className="text-sm font-bold text-stone-800">{t.emptyTitle}</p>
+            <p className="text-xs text-stone-500 mt-1 max-w-md mx-auto">{t.emptyDesc}</p>
           </div>
           <button
             type="button"
@@ -135,7 +134,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1877F2] hover:bg-[#1465D1] transition-colors cursor-pointer"
           >
             <FaPlus className="text-[11px]" />
-            <span>Thêm Fanpage mới</span>
+            <span>{t.emptyAction}</span>
           </button>
         </div>
       ) : (
@@ -173,7 +172,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
 
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <p className="text-[11px] text-stone-500 truncate max-w-[140px]">
-                        {p.category || "Trang"} &bull; ID: {p.id}
+                        {p.category || "Page"} &bull; ID: {p.id}
                       </p>
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 border ${
@@ -187,18 +186,18 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
                             isTokenExpired ? "bg-rose-500" : "bg-emerald-500"
                           }`}
                         />
-                        {isTokenExpired ? "Hết hạn" : "Đang kết nối"}
+                        {isTokenExpired ? t.statusExpired : t.statusConnected}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2.5 mt-2.5 text-xs text-stone-600 tabular-nums">
                       <span className="inline-flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded-md text-[11px]">
                         <FaUsers className="text-stone-400 text-[10px]" />
-                        {p.followers_count.toLocaleString("vi-VN")}
+                        {p.followers_count.toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded-md text-[11px]">
                         <FaThumbsUp className="text-[#1877F2] text-[10px]" />
-                        {p.fan_count.toLocaleString("vi-VN")}
+                        {p.fan_count.toLocaleString(numLocale)}
                       </span>
                     </div>
                   </div>

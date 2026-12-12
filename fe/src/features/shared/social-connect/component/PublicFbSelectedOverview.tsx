@@ -9,6 +9,8 @@ import {
   FaVideo,
 } from "react-icons/fa";
 import { FacebookPage } from "@/src/features/creator/facebook/type/facebook.type";
+import { usePublicLang } from "../context/public-lang.context";
+import { facebookCopy } from "../i18n/facebook.i18n";
 
 interface PublicFbSelectedOverviewProps {
   page: FacebookPage;
@@ -23,6 +25,10 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
   postCount,
   isTokenValid,
 }) => {
+  const { lang } = usePublicLang();
+  const t = facebookCopy[lang];
+  const numLocale = lang === "en" ? "en-US" : "vi-VN";
+
   return (
     <div className="bg-gradient-to-r from-[#1877F2] via-[#1565D8] to-[#0E4DA4] rounded-2xl p-6 text-white shadow-sm space-y-5">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -41,7 +47,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xl font-bold tracking-tight">{page.name}</h3>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/20 text-blue-50">
-                {page.category || "Trang cộng đồng"}
+                {page.category || "Page"}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25">
                 <span
@@ -49,7 +55,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
                     isTokenValid ? "bg-emerald-300" : "bg-rose-300"
                   }`}
                 />
-                {isTokenValid ? "Đang kết nối" : "Cần gia hạn Token"}
+                {isTokenValid ? t.statusConnected : t.statusRenewNeeded}
               </span>
             </div>
             <p className="text-xs text-blue-100 mt-1">
@@ -68,7 +74,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
           className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-white text-[#1877F2] hover:bg-blue-50 transition-colors shrink-0"
         >
           <FaExternalLinkAlt className="text-[11px]" />
-          <span>Mở Fanpage trên Facebook</span>
+          <span>{t.openOnFacebook}</span>
         </a>
       </div>
 
@@ -76,27 +82,27 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
         <div className="bg-white/10 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-blue-100 text-xs">
             <FaUsers className="text-sm" />
-            <span>Người theo dõi</span>
+            <span>{t.statFollowers}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {page.followers_count.toLocaleString("vi-VN")}
+            {page.followers_count.toLocaleString(numLocale)}
           </p>
         </div>
 
         <div className="bg-white/10 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-blue-100 text-xs">
             <FaThumbsUp className="text-sm" />
-            <span>Lượt thích Trang</span>
+            <span>{t.statLikes}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {page.fan_count.toLocaleString("vi-VN")}
+            {page.fan_count.toLocaleString(numLocale)}
           </p>
         </div>
 
         <div className="bg-white/10 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-blue-100 text-xs">
             <FaVideo className="text-sm" />
-            <span>Video đã đồng bộ</span>
+            <span>{t.statVideos}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">{videoCount}</p>
         </div>
@@ -104,7 +110,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
         <div className="bg-white/10 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-blue-100 text-xs">
             <FaFileAlt className="text-sm" />
-            <span>Bài viết đã đồng bộ</span>
+            <span>{t.statPosts}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">{postCount}</p>
         </div>

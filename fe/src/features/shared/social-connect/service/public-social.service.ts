@@ -12,6 +12,16 @@ import {
 } from "@/src/features/creator/tiktok/type/tiktok.type";
 import { getOrCreatePublicSessionId } from "../lib/public-session";
 
+export interface PublicFacebookTokenStatus extends FacebookTokenStatus {
+  client_ip?: string | null;
+  saved_in_db?: boolean;
+}
+
+export interface PublicTikTokChannelListResponse extends TikTokChannelListResponse {
+  client_ip?: string | null;
+  saved_in_db?: boolean;
+}
+
 export interface PublicFacebookConnectResponse {
   success: boolean;
   message: string;
@@ -19,6 +29,7 @@ export interface PublicFacebookConnectResponse {
   days_valid?: number | null;
   pages_count: number;
   pages: FacebookPage[];
+  client_ip?: string | null;
 }
 
 export interface PublicDisconnectResponse {
@@ -27,9 +38,9 @@ export interface PublicDisconnectResponse {
 }
 
 export const publicSocialService = {
-  async getFbTokenStatus(): Promise<FacebookTokenStatus> {
+  async getFbTokenStatus(): Promise<PublicFacebookTokenStatus> {
     const session_id = getOrCreatePublicSessionId();
-    const res = await axiosClient.get<FacebookTokenStatus>(
+    const res = await axiosClient.get<PublicFacebookTokenStatus>(
       "/api/v1/public/social/facebook/token-status",
       { params: { session_id } }
     );
@@ -94,9 +105,9 @@ export const publicSocialService = {
     return res.data;
   },
 
-  async getTikTokChannels(): Promise<TikTokChannelListResponse> {
+  async getTikTokChannels(): Promise<PublicTikTokChannelListResponse> {
     const session_id = getOrCreatePublicSessionId();
-    const res = await axiosClient.get<TikTokChannelListResponse>(
+    const res = await axiosClient.get<PublicTikTokChannelListResponse>(
       "/api/v1/public/social/tiktok/channels",
       { params: { session_id } }
     );

@@ -17,6 +17,8 @@ import {
   PublicFbTokenFormValues,
   publicFbTokenSchema,
 } from "../schema/public-fb-token.schema";
+import { usePublicLang } from "../context/public-lang.context";
+import { facebookCopy } from "../i18n/facebook.i18n";
 
 interface PublicFbTokenModalProps {
   isOpen: boolean;
@@ -29,6 +31,9 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
   onClose,
   onSuccessReload,
 }) => {
+  const { lang } = usePublicLang();
+  const t = facebookCopy[lang];
+
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const { mutateAsync: connectFb, isPending } = useConnectPublicFb();
@@ -55,7 +60,11 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
     setSuccessMsg(null);
     try {
       const res = await connectFb(values.user_token.trim());
-      setSuccessMsg(res.message);
+      setSuccessMsg(
+        lang === "en"
+          ? `Successfully connected ${res.pages_count} Facebook Page(s) via Meta Graph API.`
+          : res.message
+      );
       reset();
       onSuccessReload();
     } catch (err: unknown) {
@@ -67,24 +76,19 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
         axiosErr?.response?.data?.detail ||
           axiosErr?.response?.data?.message ||
           axiosErr?.message ||
-          "Không thể xác thực Token từ Meta Graph API."
+          t.modalErrFallback
       );
     }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title="Kết nối Fanpage qua Meta Access Token"
-      maxWidth="lg"
-    >
+    <Modal isOpen={isOpen} onClose={handleClose} title={t.modalTitle} maxWidth="lg">
       <div className="space-y-4">
         {successMsg ? (
           <div className="p-5 bg-emerald-50 rounded-xl border border-emerald-200 text-center space-y-3">
             <FaCheckCircle className="text-emerald-600 text-3xl mx-auto" />
             <div>
-              <h4 className="text-sm font-bold text-stone-900">Kết nối hoàn tất</h4>
+              <h4 className="text-sm font-bold text-stone-900">{t.modalDoneTitle}</h4>
               <p className="text-xs text-emerald-800 mt-1">{successMsg}</p>
             </div>
             <button
@@ -92,7 +96,7 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
               onClick={handleClose}
               className="px-4 py-2 bg-emerald-700 text-white rounded-lg text-xs font-bold hover:bg-emerald-800 cursor-pointer"
             >
-              Đóng và xem danh sách Fanpage
+              {t.modalDoneBtn}
             </button>
           </div>
         ) : (
@@ -100,14 +104,12 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
             <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-4 text-xs text-blue-950 space-y-2">
               <div className="flex items-center gap-2 font-bold text-[#1877F2]">
                 <FaInfoCircle />
-                <span>Hướng dẫn cấp quyền Fanpage chính chủ:</span>
+                <span>{t.modalGuideTitle}</span>
               </div>
               <ol className="list-decimal pl-4 space-y-1 text-stone-700 text-[11px] leading-relaxed">
+                <li>{t.modalStep1}</li>
                 <li>
-                  Đảm bảo tài khoản Facebook của bạn đã chấp nhận vai trò quản trị viên trên Fanpage cần liên kết.
-                </li>
-                <li>
-                  Mở{" "}
+                  {t.modalStep2Pre}
                   <a
                     href="https://developers.facebook.com/tools/explorer/"
                     target="_blank"
@@ -115,25 +117,23 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
                     className="inline-flex items-center gap-1 font-bold text-[#1877F2] hover:underline"
                   >
                     Graph API Explorer <FaExternalLinkAlt className="text-[9px]" />
-                  </a>{" "}
-                  và chọn ứng dụng <strong>video_ai</strong> (App ID: 1815527473001673).
+                  </a>
+                  {t.modalStep2Mid}
                 </li>
                 <li>
-                  Cấp các quyền:{" "}
+                  {t.modalStep3Pre}
                   <code className="bg-white/80 px-1 rounded">pages_show_list</code>,{" "}
                   <code className="bg-white/80 px-1 rounded">pages_read_engagement</code>,{" "}
                   <code className="bg-white/80 px-1 rounded">pages_read_user_content</code>,{" "}
-                  <code className="bg-white/80 px-1 rounded">pages_manage_posts</code> rồi bấm{" "}
-                  <strong>Generate Access Token</strong>.
+                  <code className="bg-white/80 px-1 rounded">pages_manage_posts</code>
+                  {t.modalStep3Mid}
                 </li>
-                <li>Dán mã truy cập vừa tạo vào ô bên dưới để đồng bộ danh sách Trang.</li>
+                <li>{t.modalStep4}</li>
               </ol>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-stone-800 block">
-                Meta User Access Token hoặc Page Token
-              </label>
+              <label className="text-xs font-bold text-stone-800 block">{t.modalLabel}</label>
               <textarea
                 {...register("user_token")}
                 rows={3}
@@ -141,11 +141,11 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
                 className="w-full text-xs p-3 font-mono border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-stone-800 bg-stone-50"
               />
               {errors.user_token && (
-                <p className="text-xs text-rose-600">{errors.user_token.message}</p>
+                <p className="text-xs text-rose-600">{t.modalValidationRequired}</p>
               )}
               <p className="text-[11px] text-stone-500 flex items-center gap-1.5">
                 <FaShieldAlt className="text-stone-400 shrink-0" />
-                Mã truy cập chỉ được dùng để xác minh và đọc danh sách Trang thuộc phiên của bạn.
+                {t.modalHint}
               </p>
             </div>
 
@@ -162,7 +162,7 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
                 disabled={isPending}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
               >
-                Hủy
+                {t.modalCancel}
               </button>
               <button
                 type="submit"
@@ -172,12 +172,12 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
                 {isPending ? (
                   <>
                     <FaSpinner className="animate-spin text-xs" />
-                    <span>Đang đồng bộ Fanpage...</span>
+                    <span>{t.modalSubmitting}</span>
                   </>
                 ) : (
                   <>
                     <FaKey className="text-xs" />
-                    <span>Xác nhận &amp; Thêm Fanpage</span>
+                    <span>{t.modalSubmit}</span>
                   </>
                 )}
               </button>

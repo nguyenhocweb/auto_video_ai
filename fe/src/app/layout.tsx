@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import { QueryProvider } from "@/src/core/components/providers/QueryProvider";
 import { AuthProvider } from "@/src/features/shared/auth/context/auth.context";
+import { PublicLangProvider } from "@/src/features/shared/social-connect/context/public-lang.context";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -28,8 +29,10 @@ export default function RootLayout({
       <body className="antialiased">
         <QueryProvider>
           <AuthProvider>
-            {children}
-            <Toaster richColors position="top-right" closeButton />
+            <PublicLangProvider>
+              {children}
+              <Toaster richColors position="top-right" closeButton />
+            </PublicLangProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

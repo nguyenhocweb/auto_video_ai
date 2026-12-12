@@ -11,6 +11,8 @@ import {
   FaVideo,
 } from "react-icons/fa";
 import { TikTokChannelItem } from "@/src/features/creator/tiktok/type/tiktok.type";
+import { usePublicLang } from "../context/public-lang.context";
+import { tiktokCopy } from "../i18n/tiktok.i18n";
 
 interface PublicTikTokSelectedBannerProps {
   channel: TikTokChannelItem;
@@ -23,6 +25,10 @@ export const PublicTikTokSelectedBanner: React.FC<PublicTikTokSelectedBannerProp
   syncedVideoCount,
   onRequestDisconnect,
 }) => {
+  const { lang } = usePublicLang();
+  const t = tiktokCopy[lang];
+  const numLocale = lang === "en" ? "en-US" : "vi-VN";
+
   return (
     <div className="bg-gradient-to-r from-stone-950 via-neutral-900 to-black rounded-2xl p-6 text-white shadow-sm space-y-5 border border-stone-800">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -45,11 +51,11 @@ export const PublicTikTokSelectedBanner: React.FC<PublicTikTokSelectedBannerProp
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xl font-bold tracking-tight">{channel.display_name}</h3>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-stone-200">
-                {channel.username ? `@${channel.username}` : "Creator TikTok"}
+                {channel.username ? `@${channel.username}` : "TikTok Creator"}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Đang kết nối
+                {t.statusConnected}
               </span>
             </div>
             <p className="text-xs text-stone-400 mt-1">
@@ -70,7 +76,7 @@ export const PublicTikTokSelectedBanner: React.FC<PublicTikTokSelectedBannerProp
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors"
             >
               <FaExternalLinkAlt className="text-[11px]" />
-              <span>Mở TikTok</span>
+              <span>{t.openTikTok}</span>
             </a>
           )}
 
@@ -80,7 +86,7 @@ export const PublicTikTokSelectedBanner: React.FC<PublicTikTokSelectedBannerProp
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 transition-colors cursor-pointer"
           >
             <FaTrash className="text-[11px]" />
-            <span>Hủy liên kết</span>
+            <span>{t.disconnectBtn}</span>
           </button>
         </div>
       </div>
@@ -89,37 +95,37 @@ export const PublicTikTokSelectedBanner: React.FC<PublicTikTokSelectedBannerProp
         <div className="bg-white/5 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-stone-300 text-xs">
             <FaUsers className="text-sm text-sky-400" />
-            <span>Người theo dõi</span>
+            <span>{t.statFollowers}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {(channel.follower_count || 0).toLocaleString("vi-VN")}
+            {(channel.follower_count || 0).toLocaleString(numLocale)}
           </p>
         </div>
 
         <div className="bg-white/5 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-stone-300 text-xs">
             <FaHeart className="text-sm text-rose-400" />
-            <span>Lượt thích Kênh</span>
+            <span>{t.statLikes}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {(channel.likes_count || 0).toLocaleString("vi-VN")}
+            {(channel.likes_count || 0).toLocaleString(numLocale)}
           </p>
         </div>
 
         <div className="bg-white/5 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-stone-300 text-xs">
             <FaVideo className="text-sm text-emerald-400" />
-            <span>Video trên kênh</span>
+            <span>{t.statChannelVideos}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {(channel.video_count || 0).toLocaleString("vi-VN")}
+            {(channel.video_count || 0).toLocaleString(numLocale)}
           </p>
         </div>
 
         <div className="bg-white/5 rounded-xl p-3 border border-white/10">
           <div className="flex items-center gap-2 text-stone-300 text-xs">
             <FaEye className="text-sm text-amber-400" />
-            <span>Video đã đồng bộ</span>
+            <span>{t.statSyncedVideos}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">{syncedVideoCount}</p>
         </div>

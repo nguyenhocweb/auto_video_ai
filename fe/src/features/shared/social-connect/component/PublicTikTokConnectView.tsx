@@ -8,7 +8,6 @@ import {
   FaCheckCircle,
   FaExclamationCircle,
   FaPlus,
-  FaShieldAlt,
   FaSyncAlt,
 } from "react-icons/fa";
 import { FadeIn } from "@/src/core/components/animation/FadeIn";
@@ -18,6 +17,10 @@ import { usePublicTikTokChannels } from "../hook/usePublicTikTokChannels";
 import { usePublicTikTokVideos } from "../hook/usePublicTikTokVideos";
 import { useConnectPublicTikTok } from "../hook/useConnectPublicTikTok";
 import { useDisconnectPublicTikTok } from "../hook/useDisconnectPublicTikTok";
+import { usePublicLang } from "../context/public-lang.context";
+import { tiktokCopy } from "../i18n/tiktok.i18n";
+import { commonCopy } from "../i18n/common.i18n";
+import { facebookCopy } from "../i18n/facebook.i18n";
 import { PublicNavbar } from "./PublicNavbar";
 import { PublicFooter } from "./PublicFooter";
 import { PublicTikTokChannelGrid } from "./PublicTikTokChannelGrid";
@@ -27,6 +30,10 @@ import { PublicTikTokVideosSection } from "./PublicTikTokVideosSection";
 export const PublicTikTokConnectView: React.FC = () => {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
+  const { lang } = usePublicLang();
+  const t = tiktokCopy[lang];
+  const common = commonCopy[lang];
+  const modalCancelLabel = facebookCopy[lang].modalCancel;
 
   const [selectedChannel, setSelectedChannel] = useState<TikTokChannelItem | null>(null);
   const [channelToDisconnect, setChannelToDisconnect] = useState<TikTokChannelItem | null>(null);
@@ -62,18 +69,15 @@ export const PublicTikTokConnectView: React.FC = () => {
 
   useEffect(() => {
     if (searchParams?.get("tiktok_connected") === "true") {
-      setNotice({
-        type: "success",
-        text: "Kênh TikTok đã được ủy quyền và thêm thành công vào danh sách quản lý.",
-      });
+      setNotice({ type: "success", text: t.connectedAlert });
       refetchChannels();
     } else if (searchParams?.get("tiktok_error")) {
       setNotice({
         type: "error",
-        text: `Kết nối TikTok chưa hoàn tất: ${searchParams.get("tiktok_error")}`,
+        text: `${t.errorAlertPrefix} ${searchParams.get("tiktok_error")}`,
       });
     }
-  }, [searchParams, refetchChannels]);
+  }, [searchParams, refetchChannels, t.connectedAlert, t.errorAlertPrefix]);
 
   useEffect(() => {
     if (connectError) {
@@ -103,15 +107,12 @@ export const PublicTikTokConnectView: React.FC = () => {
       await disconnectMutation.mutateAsync(channelToDisconnect.channel_id);
       setNotice({
         type: "success",
-        text: `Đã hủy liên kết kênh "${channelToDisconnect.display_name}" và xóa token thành công.`,
+        text: `${t.disconnectSuccessPre}${channelToDisconnect.display_name}${t.disconnectSuccessPost}`,
       });
       setChannelToDisconnect(null);
       await refetchChannels();
     } catch {
-      setNotice({
-        type: "error",
-        text: "Không thể hủy liên kết kênh lúc này, vui lòng thử lại.",
-      });
+      setNotice({ type: "error", text: t.disconnectFail });
     }
   };
 
@@ -120,7 +121,7 @@ export const PublicTikTokConnectView: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
-      <PublicNavbar showBackToHome />
+      <PublicNavbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <FadeIn duration={300}>
@@ -133,12 +134,12 @@ export const PublicTikTokConnectView: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-                      Kết nối &amp; Quản lý Kênh TikTok
+                      {t.pageTitle}
                     </h1>
                     {channels.length > 0 ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Đang kết nối: {channels.length} kênh hoạt động
+                        {t.connectedPrefix} {channels.length} {t.connectedSuffix}
                       </span>
                     ) : (
                       <button
@@ -148,13 +149,18 @@ export const PublicTikTokConnectView: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 cursor-pointer"
                       >
                         <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        Chưa kết nối kênh (Bấm để thêm kênh)
+                        {t.notConnectedPrompt}
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-stone-600 mt-1">
-                    Liên kết tài khoản TikTok trực tiếp qua TikTok Login Kit OAuth v2, theo dõi số liệu hồ sơ và thu hồi quyền dễ dàng.
-                  </p>
+                  <p className="text-xs text-stone-600 mt-1">{t.pageSubtitle}</p>
+                  {channelData?.saved_in_db && channelData?.client_ip && (
+                    <p className="text-[11px] text-stone-500 mt-1">
+                      {lang === "en"
+                        ? `Configuration saved to database for IP: ${channelData.client_ip}`
+                        : `Đã lưu cấu hình lên hệ thống theo IP máy: ${channelData.client_ip}`}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -166,7 +172,7 @@ export const PublicTikTokConnectView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <FaPlus className="text-[11px]" />
-                  <span>{isConnecting ? "Đang mở TikTok..." : "Thêm kênh TikTok mới"}</span>
+                  <span>{isConnecting ? t.btnOpeningTikTok : t.btnAddChannel}</span>
                 </button>
 
                 <button
@@ -176,7 +182,7 @@ export const PublicTikTokConnectView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <FaSyncAlt className={`text-xs ${isSyncing ? "animate-spin text-rose-600" : ""}`} />
-                  <span>{isSyncing ? "Đang đồng bộ..." : "Đồng bộ"}</span>
+                  <span>{isSyncing ? t.btnSyncing : t.btnSync}</span>
                 </button>
               </div>
             </div>
@@ -202,7 +208,7 @@ export const PublicTikTokConnectView: React.FC = () => {
                   onClick={() => setNotice(null)}
                   className="font-bold opacity-70 hover:opacity-100 cursor-pointer"
                 >
-                  Đóng
+                  {common.closeBtn}
                 </button>
               </div>
             )}
@@ -234,20 +240,6 @@ export const PublicTikTokConnectView: React.FC = () => {
                 />
               </>
             )}
-
-            <section className="bg-white rounded-2xl border border-stone-200/90 p-5 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-stone-900">
-                <FaShieldAlt className="text-[#8C6324]" />
-                <h2>Minh bạch phạm vi quyền TikTok Open API v2</h2>
-              </div>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Quá trình thêm kênh diễn ra trực tiếp trên màn hình xác thực chính thức của TikTok (OAuth v2 Login Kit) với các quyền{" "}
-                <code className="bg-stone-100 px-1 rounded">user.info.basic</code>,{" "}
-                <code className="bg-stone-100 px-1 rounded">user.info.profile</code>,{" "}
-                <code className="bg-stone-100 px-1 rounded">user.info.stats</code> và{" "}
-                <code className="bg-stone-100 px-1 rounded">video.list</code>. Chủ kênh hoàn toàn chủ động cấp quyền và có thể bấm nút &ldquo;Hủy liên kết&rdquo; để xóa Access Token ngay lập tức.
-              </p>
-            </section>
           </div>
         </FadeIn>
       </main>
@@ -260,9 +252,10 @@ export const PublicTikTokConnectView: React.FC = () => {
         onConfirm={handleConfirmDisconnect}
         isLoading={disconnectMutation.isPending}
         isDangerous
-        title="Hủy liên kết kênh TikTok?"
-        message={`Kênh "${channelToDisconnect?.display_name || ""}" sẽ bị ngắt kết nối và Access Token của phiên này sẽ bị xóa khỏi hệ thống.`}
-        confirmText="Hủy liên kết ngay"
+        title={t.confirmTitle}
+        message={`${t.confirmMessagePre}${channelToDisconnect?.display_name || ""}${t.confirmMessagePost}`}
+        confirmText={t.confirmAction}
+        cancelText={modalCancelLabel}
       />
     </div>
   );

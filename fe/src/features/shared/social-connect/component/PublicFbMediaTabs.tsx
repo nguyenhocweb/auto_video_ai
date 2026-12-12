@@ -16,6 +16,8 @@ import {
 } from "@/src/features/creator/facebook/type/facebook.type";
 import { Table } from "@/src/core/components/ui/Table";
 import { formatVietnamTime } from "@/src/core/lib/date-utils";
+import { usePublicLang } from "../context/public-lang.context";
+import { facebookCopy } from "../i18n/facebook.i18n";
 
 interface PublicFbMediaTabsProps {
   videos: FacebookVideo[];
@@ -30,6 +32,10 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
   isLoadingVideos,
   isLoadingPosts,
 }) => {
+  const { lang } = usePublicLang();
+  const t = facebookCopy[lang];
+  const numLocale = lang === "en" ? "en-US" : "vi-VN";
+
   const [activeTab, setActiveTab] = useState<"videos" | "posts">("videos");
   const [videoPage, setVideoPage] = useState(1);
   const [videoPageSize, setVideoPageSize] = useState(5);
@@ -53,7 +59,9 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
             }`}
           >
             <FaVideo />
-            <span>Thước phim &amp; Video ({videos.length})</span>
+            <span>
+              {t.tabVideos} ({videos.length})
+            </span>
           </button>
           <button
             type="button"
@@ -65,27 +73,25 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
             }`}
           >
             <FaFileAlt />
-            <span>Bài viết đã đăng ({posts.length})</span>
+            <span>
+              {t.tabPosts} ({posts.length})
+            </span>
           </button>
         </div>
 
-        <span className="text-xs text-stone-500">
-          Dữ liệu đọc trực tiếp từ Meta Graph API
-        </span>
+        <span className="text-xs text-stone-500">{t.tabSourceNote}</span>
       </div>
 
       {activeTab === "videos" ? (
         isLoadingVideos ? (
           <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
-            Đang tải danh sách Video từ Fanpage...
+            {t.loadingVideos}
           </div>
         ) : videos.length === 0 ? (
           <div className="bg-white rounded-2xl border border-dashed border-stone-200 p-10 text-center space-y-2">
             <FaVideo className="text-2xl text-stone-300 mx-auto" />
-            <p className="text-sm font-bold text-stone-800">Chưa có video nào được đồng bộ</p>
-            <p className="text-xs text-stone-500 max-w-sm mx-auto">
-              Fanpage này chưa đăng video công khai nào hoặc token chưa bao gồm quyền đọc nội dung Trang.
-            </p>
+            <p className="text-sm font-bold text-stone-800">{t.emptyVideosTitle}</p>
+            <p className="text-xs text-stone-500 max-w-sm mx-auto">{t.emptyVideosDesc}</p>
           </div>
         ) : (
           <Table
@@ -101,11 +107,11 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-stone-50 border-b border-stone-100 text-[11px] font-bold text-stone-500 uppercase">
-                  <th className="py-3 px-4">Nội dung video</th>
-                  <th className="py-3 px-4">Thời gian đăng</th>
-                  <th className="py-3 px-4 text-right">Lượt xem</th>
-                  <th className="py-3 px-4 text-right">Tương tác</th>
-                  <th className="py-3 px-4 text-center">Liên kết</th>
+                  <th className="py-3 px-4">{t.colVideo}</th>
+                  <th className="py-3 px-4">{t.colPublishedAt}</th>
+                  <th className="py-3 px-4 text-right">{t.colViews}</th>
+                  <th className="py-3 px-4 text-right">{t.colEngagement}</th>
+                  <th className="py-3 px-4 text-center">{t.colLink}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 text-xs">
@@ -120,18 +126,18 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
                     <td className="py-3 px-4 text-right tabular-nums text-stone-700">
                       <span className="inline-flex items-center gap-1">
                         <FaEye className="text-stone-400" />
-                        {(v.views || 0).toLocaleString("vi-VN")}
+                        {(v.views || 0).toLocaleString(numLocale)}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right tabular-nums text-stone-700 whitespace-nowrap">
                       <span className="inline-flex items-center gap-2">
                         <span className="inline-flex items-center gap-1">
                           <FaHeart className="text-rose-500" />
-                          {(v.reactions_count || 0).toLocaleString("vi-VN")}
+                          {(v.reactions_count || 0).toLocaleString(numLocale)}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <FaComment className="text-stone-400" />
-                          {(v.comments_count || 0).toLocaleString("vi-VN")}
+                          {(v.comments_count || 0).toLocaleString(numLocale)}
                         </span>
                       </span>
                     </td>
@@ -143,7 +149,7 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[#1877F2] hover:underline font-semibold"
                         >
-                          <span>Xem</span>
+                          <span>{t.viewLink}</span>
                           <FaExternalLinkAlt className="text-[10px]" />
                         </a>
                       ) : (
@@ -158,15 +164,13 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
         )
       ) : isLoadingPosts ? (
         <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
-          Đang tải danh sách bài viết từ Fanpage...
+          {t.loadingPosts}
         </div>
       ) : posts.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-stone-200 p-10 text-center space-y-2">
           <FaFileAlt className="text-2xl text-stone-300 mx-auto" />
-          <p className="text-sm font-bold text-stone-800">Chưa có bài viết nào được đồng bộ</p>
-          <p className="text-xs text-stone-500 max-w-sm mx-auto">
-            Trang này hiện chưa có bài viết công khai hoặc chưa cấp quyền đọc nội dung bài viết.
-          </p>
+          <p className="text-sm font-bold text-stone-800">{t.emptyPostsTitle}</p>
+          <p className="text-xs text-stone-500 max-w-sm mx-auto">{t.emptyPostsDesc}</p>
         </div>
       ) : (
         <Table
@@ -182,17 +186,17 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-stone-50 border-b border-stone-100 text-[11px] font-bold text-stone-500 uppercase">
-                <th className="py-3 px-4">Nội dung bài viết</th>
-                <th className="py-3 px-4">Thời gian đăng</th>
-                <th className="py-3 px-4 text-right">Tương tác</th>
-                <th className="py-3 px-4 text-center">Liên kết</th>
+                <th className="py-3 px-4">{t.colPost}</th>
+                <th className="py-3 px-4">{t.colPublishedAt}</th>
+                <th className="py-3 px-4 text-right">{t.colEngagement}</th>
+                <th className="py-3 px-4 text-center">{t.colLink}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-xs">
               {pagedPosts.map((post) => (
                 <tr key={post.id} className="hover:bg-stone-50/70">
                   <td className="py-3 px-4 font-medium text-stone-900 max-w-sm truncate">
-                    {post.message || `Bài viết #${post.id}`}
+                    {post.message || `Post #${post.id}`}
                   </td>
                   <td className="py-3 px-4 text-stone-500 whitespace-nowrap">
                     {formatVietnamTime(post.created_time)}
@@ -201,15 +205,15 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
                     <span className="inline-flex items-center gap-3">
                       <span className="inline-flex items-center gap-1">
                         <FaHeart className="text-rose-500" />
-                        {(post.reactions_count || 0).toLocaleString("vi-VN")}
+                        {(post.reactions_count || 0).toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <FaComment className="text-stone-400" />
-                        {(post.comments_count || 0).toLocaleString("vi-VN")}
+                        {(post.comments_count || 0).toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <FaShareAlt className="text-stone-400" />
-                        {(post.shares_count || 0).toLocaleString("vi-VN")}
+                        {(post.shares_count || 0).toLocaleString(numLocale)}
                       </span>
                     </span>
                   </td>
@@ -221,7 +225,7 @@ export const PublicFbMediaTabs: React.FC<PublicFbMediaTabsProps> = ({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-[#1877F2] hover:underline font-semibold"
                       >
-                        <span>Xem</span>
+                        <span>{t.viewLink}</span>
                         <FaExternalLinkAlt className="text-[10px]" />
                       </a>
                     ) : (

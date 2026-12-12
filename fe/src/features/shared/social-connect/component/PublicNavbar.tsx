@@ -3,39 +3,62 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FaArrowLeft, FaBars, FaFacebook, FaTimes } from "react-icons/fa";
+import { FaBars, FaFacebook, FaGlobe, FaTimes } from "react-icons/fa";
 import { SiTiktok } from "react-icons/si";
+import { PublicLang, usePublicLang } from "../context/public-lang.context";
+import { commonCopy } from "../i18n/common.i18n";
 
-interface PublicNavbarProps {
-  showBackToHome?: boolean;
-}
-
-export const PublicNavbar: React.FC<PublicNavbarProps> = ({ showBackToHome = false }) => {
+export const PublicNavbar: React.FC = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { lang, setLang } = usePublicLang();
+  const t = commonCopy[lang];
 
   const navLinks = [
-    { href: "/", label: "Trang chủ" },
-    { href: "/connect/facebook", label: "Kết nối Facebook", icon: FaFacebook },
-    { href: "/connect/tiktok", label: "Kết nối TikTok", icon: SiTiktok },
-    { href: "/privacy", label: "Quyền riêng tư" },
-    { href: "/terms", label: "Điều khoản" },
+    { href: "/", label: t.navHome },
+    { href: "/connect/facebook", label: t.navFacebook, icon: FaFacebook },
+    { href: "/connect/tiktok", label: t.navTikTok, icon: SiTiktok },
+    { href: "/privacy", label: t.navPrivacy },
+    { href: "/terms", label: t.navTerms },
   ];
+
+  const renderLangToggle = (compact = false) => (
+    <div
+      role="group"
+      aria-label={t.langSwitchAria}
+      className={`inline-flex items-center rounded-xl border border-stone-200/90 bg-white p-0.5 shadow-2xs ${
+        compact ? "w-full justify-between" : ""
+      }`}
+    >
+      <span className="hidden sm:inline-flex items-center pl-2 pr-1.5 text-stone-400">
+        <FaGlobe className="text-[11px]" />
+      </span>
+      {(["vi", "en"] as PublicLang[]).map((code) => {
+        const active = lang === code;
+        return (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLang(code)}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide transition-colors cursor-pointer ${
+              compact ? "flex-1 py-1.5 text-center" : ""
+            } ${
+              active
+                ? "bg-stone-900 text-white"
+                : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
+            }`}
+          >
+            {code === "vi" ? "VN" : "EN"}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-[#FAF9F5]/95 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          {showBackToHome && (
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-700 bg-white border border-stone-200 hover:bg-stone-100 hover:text-stone-900 transition-colors shrink-0"
-            >
-              <FaArrowLeft className="text-[11px]" />
-              <span>Quay lại Trang chủ</span>
-            </Link>
-          )}
-
           <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
             <img
               src="/gn-logo.png"
@@ -47,7 +70,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ showBackToHome = fal
                 GN Social Studio
               </span>
               <span className="block text-[11px] text-stone-500 truncate">
-                Quản lý &amp; Kết nối Kênh
+                {t.brandTagline}
               </span>
             </div>
           </Link>
@@ -75,17 +98,12 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ showBackToHome = fal
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/login"
-            className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-semibold text-stone-700 hover:text-stone-900 border border-stone-300/80 bg-white hover:bg-stone-100 transition-colors"
-          >
-            Đăng nhập
-          </Link>
+          {renderLangToggle(false)}
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Mở menu điều hướng"
+            aria-label={t.openMenuAria}
             className="md:hidden w-9 h-9 rounded-lg border border-stone-200 bg-white flex items-center justify-center text-stone-700 hover:bg-stone-100"
           >
             {mobileMenuOpen ? <FaTimes /> : <FaBars />}
@@ -94,7 +112,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ showBackToHome = fal
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1">
+        <div className="md:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-2">
           {navLinks.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -110,13 +128,7 @@ export const PublicNavbar: React.FC<PublicNavbarProps> = ({ showBackToHome = fal
               </Link>
             );
           })}
-          <Link
-            href="/login"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block px-3 py-2 rounded-lg text-xs font-semibold text-stone-700 hover:bg-stone-100 border-t border-stone-100 mt-1 pt-2"
-          >
-            Đăng nhập nội bộ
-          </Link>
+          <div className="pt-2 border-t border-stone-100">{renderLangToggle(true)}</div>
         </div>
       )}
     </header>
