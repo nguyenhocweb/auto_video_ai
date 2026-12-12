@@ -173,27 +173,27 @@ class AutomationCampaignResponse(BaseModel):
     publish_to_youtube: bool = False
     youtube_video_type: Optional[str] = "shorts"
     fb_post_type: Optional[str] = "reel"
-    caption_template: str
-    hashtags: Optional[str]
-    auto_add_title_tag: bool
-    crawl_interval_minutes: int
-    only_today: bool
+    caption_template: str = "{title}"
+    hashtags: Optional[str] = ""
+    auto_add_title_tag: bool = True
+    crawl_interval_minutes: int = 30
+    only_today: bool = True
     max_video_age_hours: Optional[int] = 24
-    only_new_unprocessed: bool
-    max_videos_per_crawl: int
-    processing_mode: str
+    only_new_unprocessed: bool = True
+    max_videos_per_crawl: int = 1
+    processing_mode: str = "both"
     voice_source: Optional[str] = "preset"
     voice_preset: Optional[str] = None
     voice_profile_id: Optional[str] = None
     voice_name: Optional[str] = None
-    remove_subtitles: bool
+    remove_subtitles: bool = True
     selected_bgm_ids: Optional[List[str]] = []
     keep_original_audio: Optional[bool] = False
     bgm_volume: Optional[float] = 0.95
     dual_source: Optional[DualSourceConfig] = None
     paper_template: Optional[PaperTemplateConfig] = None
-    is_active: bool
-    status: str
+    is_active: bool = True
+    status: str = "idle"
     last_run_at: Optional[str] = None
     next_run_at: Optional[str] = None
     total_posted: int = 0
@@ -202,8 +202,8 @@ class AutomationCampaignResponse(BaseModel):
     fb_title_config: Optional[PlatformTitleConfig] = None
     yt_title_config: Optional[PlatformTitleConfig] = None
     last_error: Optional[str] = None
-    created_at: str
-    updated_at: str
+    created_at: str = ""
+    updated_at: str = ""
 
 
 class AutomationCampaignListResponse(BaseModel):

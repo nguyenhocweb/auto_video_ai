@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
+from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -53,6 +54,8 @@ class TestPaperMemeCompositor(unittest.TestCase):
         self.assertEqual(styles, ["plain", "grid"])
         self.assertEqual(presets[0]["variants"]["9:16"]["w"], 642)
         self.assertEqual(presets[1]["variants"]["1:1"]["h"], 874)
+        self.assertTrue(str(presets[0]["cloudinary_urls"]["9:16"]).startswith("https://res.cloudinary.com/"))
+        self.assertTrue(str(presets[1]["cloudinary_urls"]["9:16"]).startswith("https://res.cloudinary.com/"))
 
     def test_compose_silent_and_audio_videos_plain_and_grid(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -132,6 +135,45 @@ class TestPaperMemeCompositor(unittest.TestCase):
         self.assertEqual(r_create.status_code, 200)
         body = r_create.json()
         self.assertEqual(body["paper_template"], {"enabled": True, "style": "grid", "aspect_ratio": "9:16"})
+
+        # Test PUT update persistence onto existing campaign ObjectId in MongoDB
+        existing_oid = ObjectId()
+        fake_db["automation_campaigns"].rows.append({
+            "_id": existing_oid,
+            "user_id": "u_creator_1",
+            "name": "Existing Campaign",
+            "source_channels": [{"channel_url": "https://www.douyin.com/user/MS4wLjAB123", "name": "Douyin 1"}],
+            "target_pages": [{"page_id": "pg_1", "page_name": "Page 1"}],
+            "target_youtube_channels": [],
+            "caption_template": "{title}",
+            "auto_add_title_tag": True,
+            "crawl_interval_minutes": 30,
+            "only_today": True,
+            "only_new_unprocessed": True,
+            "max_videos_per_crawl": 1,
+            "processing_mode": "download_only",
+            "remove_subtitles": True,
+            "is_active": True,
+            "status": "idle",
+            "total_posted": 0,
+            "created_at": "2026-12-12T15:00:00+07:00",
+            "updated_at": "2026-12-12T15:00:00+07:00",
+        })
+        r_upd = client.put(
+            f"/api/v1/creator/automation/campaigns/{str(existing_oid)}",
+            json={"paper_template": {"enabled": True, "style": "grid", "aspect_ratio": "1:1"}},
+        )
+        self.assertEqual(r_upd.status_code, 200)
+        self.assertEqual(r_upd.json()["paper_template"], {"enabled": True, "style": "grid", "aspect_ratio": "1:1"})
+
+        r_list = client.get("/api/v1/creator/automation/campaigns")
+        self.assertEqual(r_list.status_code, 200)
+        updated_doc = next(c for c in r_list.json()["campaigns"] if c["id"] == str(existing_oid))
+        self.assertEqual(updated_doc["paper_template"], {"enabled": True, "style": "grid", "aspect_ratio": "1:1"})
+
+        # Verify MongoDB sync_presets_to_mongo stores Cloudinary URLs
+        asyncio.run(PaperMemeCompositor.sync_presets_to_mongo(fake_db))
+        self.assertEqual(len(fake_db["paper_templates"].rows), 2)
 
     @patch("src.modules.creator.automation.executor.AutomationExecutor._publish_to_youtube", new_callable=AsyncMock)
     @patch("src.modules.creator.automation.executor.AutomationExecutor._publish_to_facebook", new_callable=AsyncMock)

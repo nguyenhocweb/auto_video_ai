@@ -79,9 +79,10 @@ class FakeAsyncCursor:
         self._iter_idx += 1
         return item
 
-    def sort(self, specs: List[tuple[str, int]]) -> "FakeAsyncCursor":
-        for field, direction in reversed(specs):
-            self._docs.sort(key=lambda d: str(d.get(field) or ""), reverse=(direction < 0))
+    def sort(self, specs: Any, direction: Optional[int] = None) -> "FakeAsyncCursor":
+        spec_list = [(specs, direction or -1)] if isinstance(specs, str) else list(specs)
+        for field, dir_val in reversed(spec_list):
+            self._docs.sort(key=lambda d: str(d.get(field) or ""), reverse=(dir_val < 0))
         return self
 
     def skip(self, count: int) -> "FakeAsyncCursor":
@@ -136,11 +137,17 @@ class FakeCollection:
                 seen.append(r.get(field))
         return seen
 
-    async def update_one(self, query: Dict[str, Any], update: Dict[str, Any]) -> None:
+    async def update_one(
+        self, query: Dict[str, Any], update: Dict[str, Any], upsert: bool = False
+    ) -> None:
         for row in self.rows:
             if _match_query(row, query):
                 row.update(copy.deepcopy(update.get("$set", {})))
                 return
+        if upsert:
+            new_doc = copy.deepcopy(query)
+            new_doc.update(copy.deepcopy(update.get("$set", {})))
+            await self.insert_one(new_doc)
 
     async def update_many(self, query: Dict[str, Any], update: Dict[str, Any]) -> None:
         for row in self.rows:
@@ -148,7 +155,11 @@ class FakeCollection:
                 row.update(copy.deepcopy(update.get("$set", {})))
 
     async def find_one_and_update(
-        self, query: Dict[str, Any], update: Dict[str, Any], projection: Optional[Dict[str, int]] = None
+        self,
+        query: Dict[str, Any],
+        update: Dict[str, Any],
+        projection: Optional[Dict[str, int]] = None,
+        **_kwargs: Any,
     ) -> Optional[Dict[str, Any]]:
         _ = projection
         for row in self.rows:

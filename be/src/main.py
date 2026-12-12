@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from src.core.config import settings
+from src.core.database_mongo import get_mongo_db
+from src.core.engines.video.paper_meme_compositor import PaperMemeCompositor
 from src.modules.creator.video.router import video_router
 from src.modules.creator.inspector.router import inspector_router
 from src.modules.creator.facebook.router import facebook_router
@@ -53,6 +55,7 @@ async def startup_event():
     """Khởi động bộ lập lịch Automation và đảm bảo các tài khoản mặc định tồn tại."""
     try:
         await AuthMongoRepository().init_default_accounts()
+        await PaperMemeCompositor.sync_presets_to_mongo(get_mongo_db())
     except Exception as exc:
         print(f"[Startup] Warning: Không thể khởi tạo tài khoản mặc định lúc khởi động: {exc}")
     AutomationScheduler.get_instance().start()

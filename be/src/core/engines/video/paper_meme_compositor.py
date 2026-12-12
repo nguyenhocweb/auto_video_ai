@@ -3,8 +3,11 @@ import json
 import logging
 import os
 import subprocess
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from src.core.config import settings
 
 logger = logging.getLogger("paper_meme_compositor")
 
@@ -49,6 +52,27 @@ class PaperMemeCompositor:
         return cls._cached_spec
 
     @classmethod
+    def _ensure_template_file(cls, variant_key: str, variant: Dict[str, Any]) -> str:
+        """Ưu tiên file cục bộ; nếu thiếu sẽ tự tải từ Cloudinary CDN và cache lại."""
+        template_path = ASSETS_DIR / variant["file"]
+        if template_path.exists():
+            return str(template_path)
+
+        cloud_url = variant.get("cloudinary_url")
+        if cloud_url:
+            cache_dir = settings.TEMP_DIR / "paper_templates_cache"
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            cached = cache_dir / f"{variant_key}_{variant['file']}"
+            if not cached.exists() or cached.stat().st_size == 0:
+                logger.info(f"Đang tải mẫu nền giấy '{variant_key}' từ Cloudinary CDN: {cloud_url}")
+                req = urllib.request.Request(cloud_url, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=30) as resp, open(cached, "wb") as out:
+                    out.write(resp.read())
+            return str(cached)
+
+        raise FileNotFoundError(f"Thiếu file ảnh nền và không có Cloudinary URL: {template_path}")
+
+    @classmethod
     def resolve_variant(cls, style: str = "plain", aspect_ratio: str = "9:16") -> Dict[str, Any]:
         spec = cls.load_spec()
         clean_style = "grid" if str(style).strip().lower() == "grid" else "plain"
@@ -59,43 +83,60 @@ class PaperMemeCompositor:
         if not variant:
             raise ValueError(f"Không tìm thấy biến thể mẫu nền giấy '{variant_key}'.")
 
-        template_path = ASSETS_DIR / variant["file"]
-        if not template_path.exists():
-            raise FileNotFoundError(f"Thiếu file ảnh nền: {template_path}")
-
+        template_path = cls._ensure_template_file(variant_key, variant)
         return {
             "variant_key": variant_key,
             "style": clean_style,
             "aspect_ratio": "1:1" if clean_ratio == "1x1" else "9:16",
-            "template_path": str(template_path),
+            "template_path": template_path,
+            "cloudinary_url": variant.get("cloudinary_url"),
             "canvas": variant["canvas"],
             "video_slot": variant["video_slot"],
         }
 
     @classmethod
     def list_presets(cls) -> List[Dict[str, Any]]:
-        """Trả về danh sách 2 mẫu nền giấy khả dụng kèm tọa độ vùng ghép video."""
+        """Trả về danh sách 2 mẫu nền giấy khả dụng kèm Cloudinary URL và tọa độ vùng ghép video."""
         spec = cls.load_spec()
         variants = spec.get("variants", {})
         presets: List[Dict[str, Any]] = []
         for style_key in ("plain", "grid"):
             meta = STYLE_LABELS[style_key]
-            key_9x16 = f"grid_9x16" if style_key == "grid" else "9x16"
-            key_1x1 = f"grid_1x1" if style_key == "grid" else "1x1"
+            key_9x16 = "grid_9x16" if style_key == "grid" else "9x16"
+            key_1x1 = "grid_1x1" if style_key == "grid" else "1x1"
+            v_9x16 = variants.get(key_9x16, {})
+            v_1x1 = variants.get(key_1x1, {})
+            cloud_9x16 = v_9x16.get("cloudinary_url")
+            cloud_1x1 = v_1x1.get("cloudinary_url")
             presets.append({
                 "style": style_key,
                 "name": meta["name"],
                 "description": meta["description"],
                 "preview_urls": {
-                    "9:16": f"/templates/paper-meme/{style_key}_9x16.jpg",
-                    "1:1": f"/templates/paper-meme/{style_key}_1x1.jpg",
+                    "9:16": cloud_9x16 or f"/templates/paper-meme/{style_key}_9x16.jpg",
+                    "1:1": cloud_1x1 or f"/templates/paper-meme/{style_key}_1x1.jpg",
+                },
+                "cloudinary_urls": {
+                    "9:16": cloud_9x16,
+                    "1:1": cloud_1x1,
                 },
                 "variants": {
-                    "9:16": variants.get(key_9x16, {}).get("video_slot"),
-                    "1:1": variants.get(key_1x1, {}).get("video_slot"),
+                    "9:16": v_9x16.get("video_slot"),
+                    "1:1": v_1x1.get("video_slot"),
                 },
             })
         return presets
+
+    @classmethod
+    async def sync_presets_to_mongo(cls, db: Any) -> None:
+        """Đồng bộ metadata & URL Cloudinary của 2 mẫu giấy vào collection MongoDB 'paper_templates'."""
+        col = db["paper_templates"]
+        for preset in cls.list_presets():
+            await col.update_one(
+                {"style": preset["style"]},
+                {"$set": {**preset, "template_id": "nobody_is_perfect_paper"}},
+                upsert=True,
+            )
 
     @staticmethod
     def _has_audio_stream(video_path: str) -> bool:
