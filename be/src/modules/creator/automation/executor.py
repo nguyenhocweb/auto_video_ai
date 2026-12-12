@@ -230,10 +230,11 @@ class AutomationExecutor:
         await asyncio.to_thread(ExecutorHelpers.download_stream_to_file, clean_stream_url, local_mp4_path)
 
         processing_mode = campaign.get("processing_mode", "download_only")
+        is_paper_enabled = bool((campaign.get("paper_template") or {}).get("enabled"))
         ready_video_path = local_mp4_path
         temp_files_to_clean = {local_mp4_path}
 
-        # Nếu chọn Vietsub/Dubbing -> Chạy pipeline AI trước; nếu bật Dual Source + download_only -> ghép 1-pass duy nhất!
+        # Nếu chọn Vietsub/Dubbing -> Chạy AI; nếu download_only + khung giấy -> render 1-pass duy nhất!
         try:
             if processing_mode in ["vietsub", "dubbing", "both"]:
                 ready_video_path = await ExecutorHelpers.render_dubbed_video_for_automation(
@@ -241,9 +242,14 @@ class AutomationExecutor:
                 )
                 temp_files_to_clean.add(ready_video_path)
             elif processing_mode == "download_only" and not is_dual_source:
-                ready_video_path = await ReupTransformer.transform_for_automation(
-                    local_video_path=local_mp4_path, campaign=campaign, item_id=item_id
-                )
+                if is_paper_enabled:
+                    ready_video_path = await ReupTransformer.apply_paper_template_for_automation(
+                        local_video_path=local_mp4_path, campaign=campaign, item_id=item_id, mix_bgm=True
+                    )
+                else:
+                    ready_video_path = await ReupTransformer.transform_for_automation(
+                        local_video_path=local_mp4_path, campaign=campaign, item_id=item_id
+                    )
                 temp_files_to_clean.add(ready_video_path)
 
             if is_dual_source:
@@ -251,6 +257,12 @@ class AutomationExecutor:
                 if not stitched_path:
                     raise RuntimeError(f"Kho Hook chiến dịch '{campaign.get('name')}' chưa có clip khả dụng, đã tạm hoãn tránh đăng video gốc!")
                 ready_video_path = stitched_path
+                temp_files_to_clean.add(ready_video_path)
+
+            if is_paper_enabled and (processing_mode != "download_only" or is_dual_source):
+                ready_video_path = await ReupTransformer.apply_paper_template_for_automation(
+                    local_video_path=ready_video_path, campaign=campaign, item_id=item_id, mix_bgm=False
+                )
                 temp_files_to_clean.add(ready_video_path)
 
             published_pages = await cls._publish_to_facebook(
