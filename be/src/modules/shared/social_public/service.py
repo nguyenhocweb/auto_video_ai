@@ -1,6 +1,6 @@
 import re
 import logging
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import HTTPException
 
 from src.core.config import settings
@@ -10,12 +10,8 @@ from src.modules.creator.facebook.schemas import (
     FacebookPageItem,
     FacebookPostItem,
     FacebookVideoItem,
-    TokenStatusResponse,
 )
-from src.modules.creator.tiktok.schemas import (
-    TikTokChannelListResponse,
-    TikTokVideoListResponse,
-)
+from src.modules.creator.tiktok.schemas import TikTokVideoListResponse
 from src.modules.creator.tiktok.service import TikTokService
 from src.modules.shared.social_public.fb_helper import (
     build_token_status_response,
@@ -23,8 +19,13 @@ from src.modules.shared.social_public.fb_helper import (
     inspect_token_safe,
     sanitize_public_pages,
 )
+from src.modules.shared.social_public.ip_helper import build_tiktok_user_key
 from src.modules.shared.social_public.repository import SocialPublicRepository
-from src.modules.shared.social_public.schemas import PublicFacebookConnectResponse
+from src.modules.shared.social_public.schemas import (
+    PublicFacebookConnectResponse,
+    PublicFacebookTokenStatusResponse,
+    PublicTikTokChannelListResponse,
+)
 
 logger = logging.getLogger("social_public_service")
 
@@ -33,7 +34,7 @@ _ALLOWED_TIKTOK_PATHS = {"/connect/tiktok", "/creator/tiktok"}
 
 
 def validate_session_id(session_id: str) -> str:
-    """Chuẩn hóa và xác thực session_id công khai để cô lập dữ liệu từng phiên."""
+    """Chuẩn hóa và xác thực session_id công khai."""
     clean = (session_id or "").strip()
     if not _SESSION_PATTERN.match(clean):
         raise HTTPException(
@@ -50,31 +51,43 @@ def resolve_tiktok_redirect_path(fe_path: Optional[str]) -> str:
 
 
 class SocialPublicService:
-    """Dịch vụ công khai phục vụ kết nối và kiểm tra kênh Facebook / TikTok không cần đăng nhập."""
+    """Dịch vụ công khai lưu IP máy & cấu hình kết nối Facebook / TikTok vào MongoDB."""
 
     def __init__(self) -> None:
         self.repo = SocialPublicRepository()
         self.tiktok_service = TikTokService()
 
-    @staticmethod
-    def _tiktok_user_key(session_id: str) -> str:
-        return f"public:{validate_session_id(session_id)}"
-
-    async def get_facebook_token_status(self, session_id: str) -> TokenStatusResponse:
+    async def get_facebook_token_status(
+        self, session_id: str, client_ip: str = "unknown"
+    ) -> PublicFacebookTokenStatusResponse:
         clean_id = validate_session_id(session_id)
-        doc = await self.repo.get_facebook_session(clean_id)
+        doc = await self.repo.get_facebook_session(clean_id, client_ip=client_ip)
         if not doc or not doc.get("user_token"):
-            return TokenStatusResponse(
+            return PublicFacebookTokenStatusResponse(
                 is_valid=False,
                 has_token=False,
                 error=None,
                 expires_at_formatted="Chưa kết nối Token",
                 token_type_label="Chưa kết nối",
+                client_ip=client_ip if client_ip != "unknown" else None,
+                saved_in_db=False,
             )
         info = await inspect_token_safe(doc["user_token"])
-        return build_token_status_response(doc, info)
+        base_status = build_token_status_response(doc, info)
+        return PublicFacebookTokenStatusResponse(
+            **base_status.model_dump(),
+            client_ip=doc.get("client_ip") or (client_ip if client_ip != "unknown" else None),
+            saved_in_db=True,
+        )
 
-    async def connect_facebook(self, session_id: str, user_token: str) -> PublicFacebookConnectResponse:
+    async def connect_facebook(
+        self,
+        session_id: str,
+        user_token: str,
+        client_ip: str = "unknown",
+        user_agent: str = "",
+        forwarded_for: str = "",
+    ) -> PublicFacebookConnectResponse:
         clean_id = validate_session_id(session_id)
         token_to_use = user_token.strip()
         is_long_lived = False
@@ -93,15 +106,33 @@ class SocialPublicService:
         raw_pages = await fetch_pages_for_user_token(token_to_use)
         await self.repo.upsert_facebook_session(
             session_id=clean_id,
+            client_ip=client_ip,
+            user_agent=user_agent,
+            forwarded_for=forwarded_for,
             user_token=token_to_use,
             pages=raw_pages,
             is_long_lived=is_long_lived,
             days_valid=days_valid,
         )
         sanitized = sanitize_public_pages(raw_pages)
+        await self.repo.upsert_machine_config(
+            platform="facebook",
+            client_ip=client_ip,
+            user_agent=user_agent,
+            forwarded_for=forwarded_for,
+            session_id=clean_id,
+            user_key=f"fb:{client_ip}",
+            config_data={
+                "pages_count": len(sanitized),
+                "page_ids": [p.id for p in sanitized],
+                "page_names": [p.name for p in sanitized],
+                "is_long_lived": is_long_lived,
+                "days_valid": days_valid,
+            },
+        )
         msg = (
-            f"Đã kết nối {len(sanitized)} Fanpage và gia hạn token {int(days_valid or 60)} ngày."
-            if is_long_lived
+            f"Đã kết nối {len(sanitized)} Fanpage và lưu cấu hình theo IP ({client_ip})."
+            if client_ip != "unknown"
             else f"Đã kết nối thành công {len(sanitized)} Fanpage qua Meta Graph API."
         )
         return PublicFacebookConnectResponse(
@@ -111,24 +142,27 @@ class SocialPublicService:
             days_valid=days_valid,
             pages_count=len(sanitized),
             pages=sanitized,
+            client_ip=client_ip if client_ip != "unknown" else None,
         )
 
-    async def get_facebook_pages(self, session_id: str, force_refresh: bool = False) -> List[FacebookPageItem]:
+    async def get_facebook_pages(
+        self, session_id: str, client_ip: str = "unknown", force_refresh: bool = False
+    ) -> List[FacebookPageItem]:
         clean_id = validate_session_id(session_id)
-        doc = await self.repo.get_facebook_session(clean_id)
+        doc = await self.repo.get_facebook_session(clean_id, client_ip=client_ip)
         if not doc:
             return []
         if force_refresh and doc.get("user_token"):
             try:
                 raw_pages = await fetch_pages_for_user_token(doc["user_token"])
-                await self.repo.update_facebook_pages(clean_id, raw_pages)
+                await self.repo.update_facebook_pages(clean_id, client_ip, raw_pages)
                 return sanitize_public_pages(raw_pages)
             except Exception as ex:
                 logger.warning(f"Lỗi làm mới danh sách Fanpage công khai: {ex}")
         return sanitize_public_pages(doc.get("pages", []))
 
-    async def _find_page_token(self, session_id: str, page_id: str) -> Optional[str]:
-        doc = await self.repo.get_facebook_session(validate_session_id(session_id))
+    async def _find_page_token(self, session_id: str, client_ip: str, page_id: str) -> Optional[str]:
+        doc = await self.repo.get_facebook_session(validate_session_id(session_id), client_ip=client_ip)
         if not doc:
             return None
         for p in doc.get("pages", []):
@@ -136,41 +170,120 @@ class SocialPublicService:
                 return p.get("access_token") or doc.get("user_token")
         return None
 
-    async def get_facebook_page_videos(self, session_id: str, page_id: str, limit: int = 20) -> List[FacebookVideoItem]:
-        token = await self._find_page_token(session_id, page_id)
+    async def get_facebook_page_videos(
+        self, session_id: str, page_id: str, client_ip: str = "unknown", limit: int = 20
+    ) -> List[FacebookVideoItem]:
+        token = await self._find_page_token(session_id, client_ip, page_id)
         if not token:
             return []
         raw_videos = await FacebookReelsPublisher.get_page_videos(page_id=page_id, access_token=token, limit=limit)
         return [FacebookVideoItem(**v) for v in raw_videos]
 
-    async def get_facebook_page_posts(self, session_id: str, page_id: str, limit: int = 20) -> List[FacebookPostItem]:
-        token = await self._find_page_token(session_id, page_id)
+    async def get_facebook_page_posts(
+        self, session_id: str, page_id: str, client_ip: str = "unknown", limit: int = 20
+    ) -> List[FacebookPostItem]:
+        token = await self._find_page_token(session_id, client_ip, page_id)
         if not token:
             return []
         raw_posts = await FacebookReelsPublisher.get_page_posts(page_id=page_id, access_token=token, limit=limit)
         return [FacebookPostItem(**p) for p in raw_posts]
 
-    async def disconnect_facebook_session(self, session_id: str) -> bool:
-        return await self.repo.delete_facebook_session(validate_session_id(session_id))
+    async def disconnect_facebook_session(self, session_id: str, client_ip: str = "unknown") -> bool:
+        return await self.repo.delete_facebook_session(validate_session_id(session_id), client_ip=client_ip)
 
-    def get_tiktok_auth_url(self, session_id: str, fe_origin: Optional[str], scope: Optional[str]) -> str:
-        user_key = self._tiktok_user_key(session_id)
+    async def get_tiktok_auth_url(
+        self,
+        session_id: str,
+        fe_origin: Optional[str],
+        scope: Optional[str],
+        client_ip: str = "unknown",
+        user_agent: str = "",
+        forwarded_for: str = "",
+    ) -> str:
+        clean_id = validate_session_id(session_id)
+        user_key = build_tiktok_user_key(client_ip, clean_id)
         origin = (fe_origin or settings.FRONTEND_URL).rstrip("/")
         state = f"{user_key}___{origin}___/connect/tiktok"
         target_scope = scope or "user.info.basic,user.info.profile,user.info.stats,video.list"
+        await self.repo.upsert_machine_config(
+            platform="tiktok",
+            client_ip=client_ip,
+            user_agent=user_agent,
+            forwarded_for=forwarded_for,
+            session_id=clean_id,
+            user_key=user_key,
+            config_data={"status": "oauth_initiated", "scope": target_scope, "fe_origin": origin},
+        )
         return self.tiktok_service.get_auth_url(user_id=state, scope=target_scope)
 
-    async def get_tiktok_channels(self, session_id: str) -> TikTokChannelListResponse:
-        return await self.tiktok_service.get_channels(user_id=self._tiktok_user_key(session_id))
+    async def record_tiktok_callback_config(
+        self,
+        user_key: str,
+        client_ip: str,
+        user_agent: str,
+        forwarded_for: str,
+        channel_data: Dict[str, Any],
+    ) -> None:
+        """Lưu thông tin IP máy và kênh TikTok vừa ủy quyền vào public_channel_configs."""
+        existing = await self.repo.get_machine_config(platform="tiktok", client_ip=client_ip)
+        session_id = (existing or {}).get("session_id") or ""
+        await self.repo.upsert_machine_config(
+            platform="tiktok",
+            client_ip=client_ip,
+            user_agent=user_agent,
+            forwarded_for=forwarded_for,
+            session_id=session_id,
+            user_key=user_key,
+            config_data={
+                "status": "connected",
+                "channel_id": channel_data.get("channel_id"),
+                "display_name": channel_data.get("display_name"),
+                "username": channel_data.get("username"),
+            },
+        )
+
+    async def get_tiktok_channels(
+        self, session_id: str, client_ip: str = "unknown"
+    ) -> PublicTikTokChannelListResponse:
+        clean_id = validate_session_id(session_id)
+        user_key = build_tiktok_user_key(client_ip, clean_id)
+        res = await self.tiktok_service.get_channels(user_id=user_key)
+        if res.total == 0 and user_key != f"public:{clean_id}":
+            res = await self.tiktok_service.get_channels(user_id=f"public:{clean_id}")
+        cfg = await self.repo.get_machine_config(platform="tiktok", client_ip=client_ip, session_id=clean_id)
+        return PublicTikTokChannelListResponse(
+            channels=res.channels,
+            total=res.total,
+            client_ip=(cfg or {}).get("client_ip") or (client_ip if client_ip != "unknown" else None),
+            saved_in_db=bool(res.total > 0 or cfg),
+        )
 
     async def get_tiktok_channel_videos(
-        self, session_id: str, channel_id: str, max_count: int = 20
+        self, session_id: str, channel_id: str, client_ip: str = "unknown", max_count: int = 20
     ) -> TikTokVideoListResponse:
-        return await self.tiktok_service.get_channel_videos(
-            user_id=self._tiktok_user_key(session_id), channel_id=channel_id, max_count=max_count
+        clean_id = validate_session_id(session_id)
+        user_key = build_tiktok_user_key(client_ip, clean_id)
+        res = await self.tiktok_service.get_channel_videos(
+            user_id=user_key, channel_id=channel_id, max_count=max_count
         )
+        if not res.videos and user_key != f"public:{clean_id}":
+            res = await self.tiktok_service.get_channel_videos(
+                user_id=f"public:{clean_id}", channel_id=channel_id, max_count=max_count
+            )
+        return res
 
-    async def disconnect_tiktok_channel(self, session_id: str, channel_id: str) -> bool:
-        return await self.tiktok_service.disconnect_channel(
-            user_id=self._tiktok_user_key(session_id), channel_id=channel_id
-        )
+    async def disconnect_tiktok_channel(
+        self, session_id: str, channel_id: str, client_ip: str = "unknown"
+    ) -> bool:
+        clean_id = validate_session_id(session_id)
+        user_key = build_tiktok_user_key(client_ip, clean_id)
+        deleted = await self.tiktok_service.disconnect_channel(user_id=user_key, channel_id=channel_id)
+        if not deleted and user_key != f"public:{clean_id}":
+            deleted = await self.tiktok_service.disconnect_channel(
+                user_id=f"public:{clean_id}", channel_id=channel_id
+            )
+        if deleted:
+            remaining = await self.tiktok_service.get_channels(user_id=user_key)
+            if remaining.total == 0:
+                await self.repo.delete_machine_config(platform="tiktok", client_ip=client_ip, session_id=clean_id)
+        return deleted

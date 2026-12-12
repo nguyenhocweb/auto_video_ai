@@ -1,6 +1,7 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from src.modules.creator.facebook.schemas import FacebookPageItem
+from src.modules.creator.facebook.schemas import FacebookPageItem, TokenStatusResponse
+from src.modules.creator.tiktok.schemas import TikTokChannelListResponse
 
 
 class PublicFacebookConnectRequest(BaseModel):
@@ -18,6 +19,11 @@ class PublicFacebookConnectRequest(BaseModel):
     )
 
 
+class PublicFacebookTokenStatusResponse(TokenStatusResponse):
+    client_ip: Optional[str] = None
+    saved_in_db: bool = False
+
+
 class PublicFacebookConnectResponse(BaseModel):
     success: bool
     message: str
@@ -25,6 +31,12 @@ class PublicFacebookConnectResponse(BaseModel):
     days_valid: Optional[float] = None
     pages_count: int = 0
     pages: List[FacebookPageItem] = Field(default_factory=list)
+    client_ip: Optional[str] = None
+
+
+class PublicTikTokChannelListResponse(TikTokChannelListResponse):
+    client_ip: Optional[str] = None
+    saved_in_db: bool = False
 
 
 class PublicDisconnectResponse(BaseModel):
