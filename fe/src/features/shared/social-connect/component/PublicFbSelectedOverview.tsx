@@ -38,7 +38,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
               <img src={page.picture_url} alt={page.name} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-white text-2xl font-bold">
-                {page.name.charAt(0)}
+                {(page.name || "P").charAt(0)}
               </div>
             )}
           </div>
@@ -85,7 +85,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
             <span>{t.statFollowers}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {page.followers_count.toLocaleString(numLocale)}
+            {(page.followers_count || 0).toLocaleString(numLocale)}
           </p>
         </div>
 
@@ -95,7 +95,7 @@ export const PublicFbSelectedOverview: React.FC<PublicFbSelectedOverviewProps> =
             <span>{t.statLikes}</span>
           </div>
           <p className="text-xl font-black mt-1 text-white">
-            {page.fan_count.toLocaleString(numLocale)}
+            {(page.fan_count || 0).toLocaleString(numLocale)}
           </p>
         </div>
 

@@ -106,7 +106,7 @@ export const landingCopy: Record<
     steps: [
       {
         title: "Đăng nhập tài khoản quản lý",
-        desc: "Sử dụng tài khoản test (test / Matkhauvideo) hoặc tài khoản được cấp để mở 2 khu vực quản lý Facebook và TikTok.",
+        desc: "Sử dụng tài khoản test (videotest@gmail.com / Matkhauvideo) hoặc tài khoản được cấp để mở 2 khu vực quản lý Facebook và TikTok.",
       },
       {
         title: "Cấp quyền qua cổng chính thức",
@@ -179,7 +179,7 @@ export const landingCopy: Record<
     steps: [
       {
         title: "Sign in with your manager account",
-        desc: "Use the test account (test / Matkhauvideo) or your workspace credentials to unlock Facebook and TikTok management.",
+        desc: "Use the test account (videotest@gmail.com / Matkhauvideo) or your workspace credentials to unlock Facebook and TikTok management.",
       },
       {
         title: "Authorize on official platform screens",

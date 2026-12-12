@@ -1,5 +1,7 @@
 "use client";
 
+import { extractErrorMessage } from "@/src/core/lib/errorHandle";
+
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axiosClient from "@/src/core/api/axios-instance";
@@ -155,7 +157,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!err?.response) {
         toast.error("Không thể kết nối đến máy chủ Backend (Port 8001)! Vui lòng kiểm tra lại dịch vụ.");
       } else {
-        toast.error(err.response.data?.detail || "Email hoặc mật khẩu không chính xác!");
+        toast.error(extractErrorMessage(err, "Email hoặc mật khẩu không chính xác!"));
       }
       return false;
     }

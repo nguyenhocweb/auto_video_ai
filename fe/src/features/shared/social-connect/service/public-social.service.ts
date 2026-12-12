@@ -62,7 +62,7 @@ export const publicSocialService = {
       "/api/v1/public/social/facebook/pages",
       { params: { session_id, force_refresh: forceRefresh } }
     );
-    return res.data;
+    return Array.isArray(res.data) ? res.data : [];
   },
 
   async getFbPageVideos(pageId: string, limit: number = 20): Promise<FacebookVideo[]> {
@@ -71,7 +71,7 @@ export const publicSocialService = {
       `/api/v1/public/social/facebook/pages/${pageId}/videos`,
       { params: { session_id, limit } }
     );
-    return res.data;
+    return Array.isArray(res.data) ? res.data : [];
   },
 
   async getFbPagePosts(pageId: string, limit: number = 20): Promise<FacebookPost[]> {
@@ -80,7 +80,7 @@ export const publicSocialService = {
       `/api/v1/public/social/facebook/pages/${pageId}/posts`,
       { params: { session_id, limit } }
     );
-    return res.data;
+    return Array.isArray(res.data) ? res.data : [];
   },
 
   async disconnectFbSession(): Promise<PublicDisconnectResponse> {
@@ -111,7 +111,13 @@ export const publicSocialService = {
       "/api/v1/public/social/tiktok/channels",
       { params: { session_id } }
     );
-    return res.data;
+    const data = res.data;
+    return {
+      total: typeof data?.total === "number" ? data.total : 0,
+      channels: Array.isArray(data?.channels) ? data.channels : [],
+      client_ip: data?.client_ip,
+      saved_in_db: data?.saved_in_db,
+    };
   },
 
   async getTikTokChannelVideos(channelId: string): Promise<TikTokVideoListResponse> {
@@ -120,7 +126,12 @@ export const publicSocialService = {
       `/api/v1/public/social/tiktok/channels/${channelId}/videos`,
       { params: { session_id } }
     );
-    return res.data;
+    const data = res.data;
+    return {
+      videos: Array.isArray(data?.videos) ? data.videos : [],
+      cursor: data?.cursor ?? null,
+      has_more: Boolean(data?.has_more),
+    };
   },
 
   async disconnectTikTokChannel(channelId: string): Promise<PublicDisconnectResponse> {

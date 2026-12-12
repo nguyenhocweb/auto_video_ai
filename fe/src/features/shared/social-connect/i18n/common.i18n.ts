@@ -44,7 +44,7 @@ export const commonCopy: Record<
     footerDataDeletion: "Xóa dữ liệu người dùng",
     footerDomainNote: "GN Social Studio. Vận hành tại nguyen-video.vercel.app",
     footerSupport: "Liên hệ hỗ trợ: st1vannguyen@gmail.com",
-    footerTestNote: "Tài khoản test: test / Matkhauvideo",
+    footerTestNote: "Tài khoản test: videotest@gmail.com / Matkhauvideo",
     closeBtn: "Đóng",
   },
   en: {
@@ -66,7 +66,7 @@ export const commonCopy: Record<
     footerDataDeletion: "Data Deletion",
     footerDomainNote: "GN Social Studio. Hosted at nguyen-video.vercel.app",
     footerSupport: "Contact Support: st1vannguyen@gmail.com",
-    footerTestNote: "Test login: test / Matkhauvideo",
+    footerTestNote: "Test login: videotest@gmail.com / Matkhauvideo",
     closeBtn: "Close",
   },
 };

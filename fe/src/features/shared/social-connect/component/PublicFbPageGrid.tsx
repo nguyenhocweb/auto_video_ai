@@ -157,7 +157,7 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
                       <img src={p.picture_url} alt={p.name} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[#1877F2] bg-blue-50 font-bold">
-                        {p.name.charAt(0)}
+                        {(p.name || "P").charAt(0)}
                       </div>
                     )}
                   </div>
@@ -193,11 +193,11 @@ export const PublicFbPageGrid: React.FC<PublicFbPageGridProps> = ({
                     <div className="flex items-center gap-2.5 mt-2.5 text-xs text-stone-600 tabular-nums">
                       <span className="inline-flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded-md text-[11px]">
                         <FaUsers className="text-stone-400 text-[10px]" />
-                        {p.followers_count.toLocaleString(numLocale)}
+                        {(p.followers_count || 0).toLocaleString(numLocale)}
                       </span>
                       <span className="inline-flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded-md text-[11px]">
                         <FaThumbsUp className="text-[#1877F2] text-[10px]" />
-                        {p.fan_count.toLocaleString(numLocale)}
+                        {(p.fan_count || 0).toLocaleString(numLocale)}
                       </span>
                     </div>
                   </div>

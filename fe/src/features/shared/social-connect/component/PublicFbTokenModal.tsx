@@ -12,6 +12,7 @@ import {
   FaSpinner,
 } from "react-icons/fa";
 import { Modal } from "@/src/core/components/ui/Modal";
+import { extractErrorMessage } from "@/src/core/lib/errorHandle";
 import { useConnectPublicFb } from "../hook/useConnectPublicFb";
 import {
   PublicFbTokenFormValues,
@@ -68,16 +69,7 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
       reset();
       onSuccessReload();
     } catch (err: unknown) {
-      const axiosErr = err as {
-        response?: { data?: { detail?: string; message?: string } };
-        message?: string;
-      };
-      setApiError(
-        axiosErr?.response?.data?.detail ||
-          axiosErr?.response?.data?.message ||
-          axiosErr?.message ||
-          t.modalErrFallback
-      );
+      setApiError(extractErrorMessage(err, t.modalErrFallback));
     }
   };
 

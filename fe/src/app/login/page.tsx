@@ -36,7 +36,7 @@ export default function LoginPage() {
   };
 
   const handleFillTestAccount = () => {
-    setEmail("test");
+    setEmail("videotest@gmail.com");
     setPassword("Matkhauvideo");
   };
 
@@ -81,7 +81,7 @@ export default function LoginPage() {
                   <span>{isEn ? "Test Login Credentials" : "Tài khoản test kiểm duyệt"}</span>
                 </p>
                 <p>
-                  Email: <code className="font-mono font-bold text-stone-900">test</code> &bull;{" "}
+                  Email: <code className="font-mono font-bold text-stone-900">videotest@gmail.com</code> &bull;{" "}
                   {isEn ? "Password:" : "Mật khẩu:"}{" "}
                   <code className="font-mono font-bold text-stone-900">Matkhauvideo</code>
                 </p>
@@ -109,7 +109,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="test"
+                    placeholder="videotest@gmail.com"
                     className="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white transition-all"
                   />
                 </div>

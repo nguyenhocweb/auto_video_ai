@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { extractErrorMessage } from "@/src/core/lib/errorHandle";
 import { publicSocialService } from "../service/public-social.service";
 
 export const useConnectPublicTikTok = () => {
@@ -16,12 +17,9 @@ export const useConnectPublicTikTok = () => {
       }
       throw new Error("Không nhận được đường dẫn ủy quyền TikTok OAuth v2.");
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { detail?: string } }; message?: string };
-      const msg =
-        axiosErr?.response?.data?.detail ||
-        axiosErr?.message ||
-        "Không thể khởi tạo phiên kết nối TikTok lúc này.";
-      setConnectError(msg);
+      setConnectError(
+        extractErrorMessage(err, "Không thể khởi tạo phiên kết nối TikTok lúc này.")
+      );
       setIsConnecting(false);
     }
   };
