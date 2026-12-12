@@ -5,8 +5,16 @@ import {
   AutomationCampaignUpdatePayload,
   AutomationCampaignListResponse,
   AutomationLogListResponse,
+  PaperTemplatePreset,
   PostedVideoListResponse,
 } from "../type/automation.type";
+
+export const getPaperTemplatesService = async (): Promise<{ presets: PaperTemplatePreset[] }> => {
+  const response = await axiosClient.get<{ presets: PaperTemplatePreset[] }>(
+    "/api/v1/creator/automation/paper-templates"
+  );
+  return response.data;
+};
 
 export const getCampaignsService = async (): Promise<AutomationCampaignListResponse> => {
   const response = await axiosClient.get<AutomationCampaignListResponse>(

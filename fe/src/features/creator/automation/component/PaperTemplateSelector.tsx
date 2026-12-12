@@ -7,11 +7,30 @@ import {
   PaperTemplateConfig,
   PaperTemplateStyle,
 } from "../type/automation.type";
+import { useGetPaperTemplates } from "../hook/useGetPaperTemplates";
 
 interface PaperTemplateSelectorProps {
   value: PaperTemplateConfig;
   onChange: (next: PaperTemplateConfig) => void;
 }
+
+const CLOUDINARY_FALLBACK_URLS: Record<
+  PaperTemplateStyle,
+  Record<PaperTemplateAspectRatio, string>
+> = {
+  plain: {
+    "9:16":
+      "https://res.cloudinary.com/dwbzexuqd/image/upload/w_420,q_auto,f_auto/v1797067149/video_ai/templates/nobody_is_perfect_paper/template_9x16.png",
+    "1:1":
+      "https://res.cloudinary.com/dwbzexuqd/image/upload/w_420,q_auto,f_auto/v1797067147/video_ai/templates/nobody_is_perfect_paper/template_1x1.png",
+  },
+  grid: {
+    "9:16":
+      "https://res.cloudinary.com/dwbzexuqd/image/upload/w_420,q_auto,f_auto/v1797067151/video_ai/templates/nobody_is_perfect_paper/template_grid_9x16.png",
+    "1:1":
+      "https://res.cloudinary.com/dwbzexuqd/image/upload/w_420,q_auto,f_auto/v1797067150/video_ai/templates/nobody_is_perfect_paper/template_grid_1x1.png",
+  },
+};
 
 const TEMPLATE_OPTIONS: {
   style: PaperTemplateStyle;
@@ -40,7 +59,9 @@ export const PaperTemplateSelector: React.FC<PaperTemplateSelectorProps> = ({
   value,
   onChange,
 }) => {
+  const { data: templatesData } = useGetPaperTemplates();
   const isVertical = value.aspect_ratio === "9:16";
+  const ratioKey: PaperTemplateAspectRatio = isVertical ? "9:16" : "1:1";
 
   const handleToggle = () => {
     onChange({ ...value, enabled: !value.enabled });
@@ -117,7 +138,12 @@ export const PaperTemplateSelector: React.FC<PaperTemplateSelectorProps> = ({
             {TEMPLATE_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const active = value.style === opt.style;
-              const imgUrl = `/templates/paper-meme/${opt.style}_${isVertical ? "9x16" : "1x1"}.jpg`;
+              const apiPreset = templatesData?.presets?.find((p) => p.style === opt.style);
+              const imgUrl =
+                apiPreset?.cloudinary_urls?.[ratioKey] ||
+                apiPreset?.preview_urls?.[ratioKey] ||
+                CLOUDINARY_FALLBACK_URLS[opt.style][ratioKey];
+              const localFallbackUrl = `/templates/paper-meme/${opt.style}_${isVertical ? "9x16" : "1x1"}.jpg`;
 
               return (
                 <button
@@ -138,6 +164,13 @@ export const PaperTemplateSelector: React.FC<PaperTemplateSelectorProps> = ({
                     <img
                       src={imgUrl}
                       alt={opt.title}
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (target.dataset.fallbackApplied !== "1") {
+                          target.dataset.fallbackApplied = "1";
+                          target.src = localFallbackUrl;
+                        }
+                      }}
                       className="w-full h-full object-cover"
                     />
                     <div

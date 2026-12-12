@@ -30,6 +30,14 @@ export interface PaperTemplateConfig {
   aspect_ratio: PaperTemplateAspectRatio;
 }
 
+export interface PaperTemplatePreset {
+  style: PaperTemplateStyle;
+  name: string;
+  description: string;
+  preview_urls: Record<PaperTemplateAspectRatio, string>;
+  cloudinary_urls?: Partial<Record<PaperTemplateAspectRatio, string | null>>;
+}
+
 export interface PlatformTitleConfig {
   title_mode: TitleMode;
   custom_title_prefix: string;
