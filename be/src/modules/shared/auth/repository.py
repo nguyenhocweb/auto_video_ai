@@ -1,4 +1,5 @@
 import datetime
+import re
 import uuid
 from typing import Dict, Any, Optional, List
 from bson import ObjectId
@@ -13,10 +14,19 @@ class AuthMongoRepository:
         self.users_col = self.db["users"]
 
     async def get_by_email(self, email: str) -> Optional[Dict[str, Any]]:
-        clean = email.strip().lower()
+        raw = email.strip()
+        clean = raw.lower()
         doc = await self.users_col.find_one({"email": clean})
         if not doc:
             doc = await self.users_col.find_one({"username": clean})
+        if not doc and raw:
+            escaped = re.escape(clean)
+            doc = await self.users_col.find_one({
+                "$or": [
+                    {"email": {"$regex": f"^{escaped}$", "$options": "i"}},
+                    {"username": {"$regex": f"^{escaped}$", "$options": "i"}},
+                ]
+            })
         if doc:
             doc["id"] = str(doc["_id"])
         return doc
@@ -129,14 +139,30 @@ class AuthMongoRepository:
                 "status": "ACTIVE",
             })
 
-        social_mgr = await self.get_by_email("test")
+        social_mgr = await self.get_by_email("videotest@gmail.com")
         if not social_mgr:
-            await self.create_user({
-                "email": "test",
-                "username": "test@gnstudio.app",
-                "password_hash": hash_password("Matkhauvideo"),
-                "full_name": "Social Channel Manager (FB & TikTok)",
-                "role": "SOCIAL_MANAGER",
-                "status": "ACTIVE",
-            })
+            legacy_test = await self.get_by_email("test")
+            if legacy_test and legacy_test.get("role") == "SOCIAL_MANAGER":
+                await self.users_col.update_one(
+                    {"_id": legacy_test["_id"]},
+                    {
+                        "$set": {
+                            "email": "videotest@gmail.com",
+                            "username": "test",
+                            "password_hash": hash_password("Matkhauvideo"),
+                            "full_name": "Social Channel Manager (FB & TikTok)",
+                            "status": "ACTIVE",
+                            "updated_at": datetime.datetime.now(datetime.timezone.utc),
+                        }
+                    },
+                )
+            else:
+                await self.create_user({
+                    "email": "videotest@gmail.com",
+                    "username": "test",
+                    "password_hash": hash_password("Matkhauvideo"),
+                    "full_name": "Social Channel Manager (FB & TikTok)",
+                    "role": "SOCIAL_MANAGER",
+                    "status": "ACTIVE",
+                })
 

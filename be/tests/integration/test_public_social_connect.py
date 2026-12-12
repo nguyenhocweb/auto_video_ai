@@ -1,5 +1,5 @@
 """
-Integration tests cho tài khoản SOCIAL_MANAGER (test / Matkhauvideo), khóa đăng nhập, và lưu IP máy + cấu hình lên MongoDB.
+Integration tests cho tài khoản SOCIAL_MANAGER (videotest@gmail.com / Matkhauvideo), khóa đăng nhập, và lưu IP máy + cấu hình lên MongoDB.
 """
 from __future__ import annotations
 
@@ -50,14 +50,14 @@ class TestSocialManagerAuthAndConnect(unittest.TestCase):
         self.client = _make_client(self.db)
         self.session_id = "pub_reviewer_123456"
 
-    def _login_test_account(self, login_identifier: str = "test") -> tuple[str, str]:
+    def _login_test_account(self, login_identifier: str = "videotest@gmail.com") -> tuple[str, str]:
         res = self.client.post(
             "/api/v1/auth/login",
             json={"email": login_identifier, "password": "Matkhauvideo"},
         )
         self.assertEqual(res.status_code, 200)
         body = res.json()
-        self.assertEqual(body["user"]["email"], "test")
+        self.assertEqual(body["user"]["email"], "videotest@gmail.com")
         self.assertEqual(body["user"]["role"], "SOCIAL_MANAGER")
         return body["access_token"], body["user"]["id"]
 
@@ -73,12 +73,31 @@ class TestSocialManagerAuthAndConnect(unittest.TestCase):
         self.assertEqual(r1.status_code, 401)
         self.assertEqual(r2.status_code, 401)
 
-    def test_login_test_account_by_short_email_and_full_alias(self) -> None:
-        token1, uid1 = self._login_test_account("test")
-        token2, uid2 = self._login_test_account("test@gnstudio.app")
+    def test_login_test_account_case_insensitive_and_legacy_alias(self) -> None:
+        token1, uid1 = self._login_test_account("videotest@gmail.com")
+        token2, uid2 = self._login_test_account("videotest@Gmail.com")
+        token3, uid3 = self._login_test_account("test")
         self.assertTrue(len(token1) > 10)
         self.assertTrue(len(token2) > 10)
+        self.assertTrue(len(token3) > 10)
         self.assertEqual(uid1, uid2)
+        self.assertEqual(uid1, uid3)
+
+    def test_migrates_legacy_test_account_to_videotest_email(self) -> None:
+        self.db["users"].rows.append(
+            {
+                "_id": "legacy_social_1",
+                "email": "test",
+                "username": "test@gnstudio.app",
+                "password_hash": auth_repo_mod.hash_password("Matkhauvideo"),
+                "full_name": "Social Channel Manager (FB & TikTok)",
+                "role": "SOCIAL_MANAGER",
+                "status": "ACTIVE",
+            }
+        )
+        token, uid = self._login_test_account("videotest@Gmail.com")
+        self.assertTrue(len(token) > 10)
+        self.assertEqual(uid, "legacy_social_1")
 
     @patch(
         "src.modules.shared.social_public.service.fetch_pages_for_user_token",
@@ -98,7 +117,7 @@ class TestSocialManagerAuthAndConnect(unittest.TestCase):
         mock_exchange: AsyncMock,
         mock_fetch_pages: AsyncMock,
     ) -> None:
-        token, user_id = self._login_test_account("test")
+        token, user_id = self._login_test_account("videotest@gmail.com")
         mock_exchange.return_value = {"access_token": "long_tok_999", "expires_days": 60.0}
         mock_inspect.return_value = {"is_valid": True, "expires_at": 0, "scopes": ["pages_show_list"]}
         mock_fetch_pages.return_value = [
@@ -155,7 +174,7 @@ class TestSocialManagerAuthAndConnect(unittest.TestCase):
         self.assertEqual(self.db["public_channel_configs"].rows, [])
 
     def test_authenticated_tiktok_auth_url_and_callback_persists_user_and_ip(self) -> None:
-        token, user_id = self._login_test_account("test")
+        token, user_id = self._login_test_account("videotest@gmail.com")
         with patch("src.modules.creator.tiktok.service.settings.TIKTOK_CLIENT_KEY", "tk_key_1"):
             res = self.client.get(
                 "/api/v1/public/social/tiktok/auth-url",

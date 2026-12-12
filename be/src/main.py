@@ -18,6 +18,7 @@ from src.modules.creator.automation.router import automation_router
 from src.modules.creator.bgm.router import bgm_router
 from src.modules.creator.stitch.router import router as stitch_router
 from src.modules.shared.auth.router import auth_router
+from src.modules.shared.auth.repository import AuthMongoRepository
 from src.modules.shared.notifications.router import notifications_router
 from src.modules.admin.dashboard.router import admin_dashboard_router
 from src.modules.admin.users.router import admin_users_router
@@ -49,7 +50,11 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup_event():
-    """Khởi động bộ lập lịch Automation cào và đăng video tự động."""
+    """Khởi động bộ lập lịch Automation và đảm bảo các tài khoản mặc định tồn tại."""
+    try:
+        await AuthMongoRepository().init_default_accounts()
+    except Exception as exc:
+        print(f"[Startup] Warning: Không thể khởi tạo tài khoản mặc định lúc khởi động: {exc}")
     AutomationScheduler.get_instance().start()
     MeetingReminderScheduler.get_instance().start()
 
