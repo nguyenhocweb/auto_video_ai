@@ -6,7 +6,6 @@ import {
   FaEnvelope,
   FaEye,
   FaEyeSlash,
-  FaKey,
   FaLock,
   FaShieldAlt,
   FaSpinner,
@@ -33,11 +32,6 @@ export default function LoginPage() {
     setIsSubmitting(true);
     await login(email.trim(), password);
     setIsSubmitting(false);
-  };
-
-  const handleFillTestAccount = () => {
-    setEmail("videotest@gmail.com");
-    setPassword("Matkhauvideo");
   };
 
   return (
@@ -72,27 +66,6 @@ export default function LoginPage() {
                   ? "Enter your account email and password to continue"
                   : "Nhập email và mật khẩu để truy cập quản lý kênh"}
               </p>
-            </div>
-
-            <div className="rounded-xl bg-[#FAF9F5] border border-stone-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <div className="space-y-0.5 text-stone-700">
-                <p className="font-bold text-stone-900 flex items-center gap-1.5">
-                  <FaKey className="text-[#8C6324] text-[11px]" />
-                  <span>{isEn ? "Test Login Credentials" : "Tài khoản test kiểm duyệt"}</span>
-                </p>
-                <p>
-                  Email: <code className="font-mono font-bold text-stone-900">videotest@gmail.com</code> &bull;{" "}
-                  {isEn ? "Password:" : "Mật khẩu:"}{" "}
-                  <code className="font-mono font-bold text-stone-900">Matkhauvideo</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleFillTestAccount}
-                className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-stone-900 text-white hover:bg-stone-800 transition-colors shrink-0 cursor-pointer"
-              >
-                {isEn ? "Fill test login" : "Điền tài khoản test"}
-              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
