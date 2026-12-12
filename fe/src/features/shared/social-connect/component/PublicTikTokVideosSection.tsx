@@ -72,7 +72,6 @@ export const PublicTikTokVideosSection: React.FC<PublicTikTokVideosSectionProps>
           </h3>
           <p className="text-xs text-stone-500 max-w-md mx-auto">
             {t.emptyVideosDescPre}
-            <code className="bg-stone-100 px-1 rounded">video.list</code>
             {t.emptyVideosDescPost}
           </p>
         </div>

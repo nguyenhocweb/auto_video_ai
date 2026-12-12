@@ -25,6 +25,7 @@ import { facebookCopy } from "../i18n/facebook.i18n";
 import { commonCopy } from "../i18n/common.i18n";
 import { PublicNavbar } from "./PublicNavbar";
 import { PublicFooter } from "./PublicFooter";
+import { SocialLoginGate } from "./SocialLoginGate";
 import { PublicFbPageGrid } from "./PublicFbPageGrid";
 import { PublicFbSelectedOverview } from "./PublicFbSelectedOverview";
 import { PublicFbMediaTabs } from "./PublicFbMediaTabs";
@@ -101,8 +102,9 @@ export const PublicFbConnectView: React.FC = () => {
   const hasConnectedSession = Boolean(tokenStatus?.has_token || pages.length > 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
-      <PublicNavbar />
+    <SocialLoginGate redirectTo="/connect/facebook">
+      <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
+        <PublicNavbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <FadeIn duration={300}>
@@ -251,6 +253,7 @@ export const PublicFbConnectView: React.FC = () => {
         confirmText={t.confirmAction}
         cancelText={t.modalCancel}
       />
-    </div>
+      </div>
+    </SocialLoginGate>
   );
 };

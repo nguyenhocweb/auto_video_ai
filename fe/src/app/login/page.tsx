@@ -1,149 +1,177 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/src/features/shared/auth/hook/useAuth";
 import {
-  FaMicrophone,
-  FaEnvelope,
-  FaLock,
-  FaSpinner,
   FaArrowRight,
+  FaEnvelope,
   FaEye,
   FaEyeSlash,
+  FaKey,
+  FaLock,
   FaShieldAlt,
+  FaSpinner,
 } from "react-icons/fa";
+import { useAuth } from "@/src/features/shared/auth/hook/useAuth";
+import { usePublicLang } from "@/src/features/shared/social-connect/context/public-lang.context";
+import { PublicNavbar } from "@/src/features/shared/social-connect/component/PublicNavbar";
+import { PublicFooter } from "@/src/features/shared/social-connect/component/PublicFooter";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { login, isLoading, isAuthenticated, isAdmin } = useAuth();
+  const { login } = useAuth();
+  const { lang } = usePublicLang();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isEn = lang === "en";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!email.trim() || !password) return;
     setIsSubmitting(true);
-    await login(email, password);
+    await login(email.trim(), password);
     setIsSubmitting(false);
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4 sm:p-6 text-white">
-      <div className="max-w-md w-full space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-xl shadow-blue-500/25 mx-auto ring-4 ring-white/10">
-            <FaMicrophone className="text-2xl" />
-          </div>
-          <h1 className="text-2xl font-black tracking-tight">Video AI Studio</h1>
-          <p className="text-xs text-slate-400">
-            Hệ thống Voice AI &amp; Video Automation — Đăng nhập chung nền tảng
-          </p>
-        </div>
+  const handleFillTestAccount = () => {
+    setEmail("test");
+    setPassword("Matkhauvideo");
+  };
 
-        {/* Form Đăng Nhập Chung Duy Nhất (Single Unified Login) */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 text-gray-900 shadow-2xl space-y-5">
-          <div className="text-left pb-1">
-            <h2 className="text-base font-extrabold text-gray-900">Đăng Nhập Tài Khoản</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Nhập email và mật khẩu của bạn để truy cập hệ thống
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
+      <PublicNavbar />
+
+      <main className="flex-1 flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center space-y-2">
+            <img
+              src="/gn-logo.png"
+              alt="GN Social Studio"
+              className="w-14 h-14 rounded-2xl object-cover border border-stone-300/80 mx-auto"
+            />
+            <h1 className="text-2xl font-extrabold text-stone-900 tracking-tight">
+              GN Social Studio
+            </h1>
+            <p className="text-xs text-stone-600">
+              {isEn
+                ? "Sign in to access Facebook Page & TikTok Channel Management"
+                : "Đăng nhập để mở khóa quản lý kênh Facebook và TikTok"}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Input Email */}
+          <div className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-8 shadow-sm space-y-5">
             <div>
-              <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                Địa Chỉ Email
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-                  <FaEnvelope />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@videoai.com"
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-2xs"
-                />
-              </div>
+              <h2 className="text-base font-bold text-stone-900">
+                {isEn ? "Account Sign In" : "Đăng nhập tài khoản"}
+              </h2>
+              <p className="text-xs text-stone-500 mt-1">
+                {isEn
+                  ? "Enter your account email and password to continue"
+                  : "Nhập email và mật khẩu để truy cập quản lý kênh"}
+              </p>
             </div>
 
-            {/* Input Mật Khẩu */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-                  Mật Khẩu
+            <div className="rounded-xl bg-[#FAF9F5] border border-stone-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5 text-stone-700">
+                <p className="font-bold text-stone-900 flex items-center gap-1.5">
+                  <FaKey className="text-[#8C6324] text-[11px]" />
+                  <span>{isEn ? "Test Login Credentials" : "Tài khoản test kiểm duyệt"}</span>
+                </p>
+                <p>
+                  Email: <code className="font-mono font-bold text-stone-900">test</code> &bull;{" "}
+                  {isEn ? "Password:" : "Mật khẩu:"}{" "}
+                  <code className="font-mono font-bold text-stone-900">Matkhauvideo</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleFillTestAccount}
+                className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-stone-900 text-white hover:bg-stone-800 transition-colors shrink-0 cursor-pointer"
+              >
+                {isEn ? "Fill test login" : "Điền tài khoản test"}
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  {isEn ? "Email / Account" : "Email / Tài khoản"}
                 </label>
-                <span className="text-[11px] text-gray-400 hover:text-blue-600 cursor-pointer">
-                  Quên mật khẩu?
-                </span>
-              </div>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 text-xs">
-                  <FaLock />
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 text-xs">
+                    <FaEnvelope />
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="test"
+                    className="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white transition-all"
+                  />
                 </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all shadow-2xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-gray-600 text-xs"
-                >
-                  {showPassword ? <FaEyeSlash /> : <FaEye />}
-                </button>
               </div>
+
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                  {isEn ? "Password" : "Mật khẩu"}
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 text-xs">
+                    <FaLock />
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-10 pr-10 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-900 focus:bg-white transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-700 text-xs cursor-pointer"
+                  >
+                    {showPassword ? <FaEyeSlash /> : <FaEye />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting || !email.trim() || !password}
+                className="w-full py-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin text-sm" />
+                    <span>{isEn ? "Signing in..." : "Đang xác thực..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isEn ? "Sign In" : "Đăng nhập"}</span>
+                    <FaArrowRight className="text-xs" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
+              <span className="inline-flex items-center gap-1.5">
+                <FaShieldAlt className="text-[#8C6324]" />
+                <span>{isEn ? "JWT Session Security" : "Xác thực phiên bảo mật"}</span>
+              </span>
+              <span>st1vannguyen@gmail.com</span>
             </div>
-
-            {/* Nút Submit Đăng Nhập */}
-            <button
-              type="submit"
-              disabled={isSubmitting || !email || !password}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-extrabold text-xs shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed pt-3"
-            >
-              {isSubmitting ? (
-                <>
-                  <FaSpinner className="animate-spin text-sm" />
-                  <span>Đang xác thực thông tin...</span>
-                </>
-              ) : (
-                <>
-                  <span>Đăng Nhập Vào Hệ Thống</span>
-                  <FaArrowRight className="text-xs" />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Cơ chế bảo mật JWT & Phân quyền ngầm */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
-            <span className="flex items-center gap-1.5 text-slate-600">
-              <FaShieldAlt className="text-blue-600" />
-              <span>Bảo mật JWT &amp; Refresh Token</span>
-            </span>
-            <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-600 font-semibold">
-              Tự nhận diện vai trò
-            </span>
           </div>
         </div>
+      </main>
 
-        {/* Footer */}
-        <p className="text-center text-[11px] text-slate-500">
-          Video AI Studio © 2026 • Nền tảng tổng hợp giọng nói &amp; video tự động
-        </p>
-      </div>
+      <PublicFooter />
     </div>
   );
 }

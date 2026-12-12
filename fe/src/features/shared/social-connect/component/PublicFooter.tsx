@@ -2,11 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
+import { useAuth } from "@/src/features/shared/auth/hook/useAuth";
 import { usePublicLang } from "../context/public-lang.context";
 import { commonCopy } from "../i18n/common.i18n";
 
 export const PublicFooter: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const { isAuthenticated } = useAuth();
   const { lang } = usePublicLang();
   const t = commonCopy[lang];
 
@@ -26,12 +28,20 @@ export const PublicFooter: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-stone-600">
-          <Link href="/connect/facebook" className="hover:text-stone-900 transition-colors">
-            {t.navFacebook}
-          </Link>
-          <Link href="/connect/tiktok" className="hover:text-stone-900 transition-colors">
-            {t.navTikTok}
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <Link href="/connect/facebook" className="hover:text-stone-900 transition-colors">
+                {t.navFacebook}
+              </Link>
+              <Link href="/connect/tiktok" className="hover:text-stone-900 transition-colors">
+                {t.navTikTok}
+              </Link>
+            </>
+          ) : (
+            <Link href="/login" className="hover:text-stone-900 transition-colors font-semibold">
+              {t.signIn}
+            </Link>
+          )}
           <Link href="/privacy" className="hover:text-stone-900 transition-colors">
             {t.navPrivacy}
           </Link>
@@ -49,7 +59,10 @@ export const PublicFooter: React.FC = () => {
           <span>
             &copy; {currentYear} {t.footerDomainNote}
           </span>
-          <span>{t.footerSupport}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium text-stone-700">{t.footerTestNote}</span>
+            <span>{t.footerSupport}</span>
+          </div>
         </div>
       </div>
     </footer>

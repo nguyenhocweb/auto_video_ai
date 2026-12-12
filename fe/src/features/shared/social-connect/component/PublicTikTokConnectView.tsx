@@ -23,6 +23,7 @@ import { commonCopy } from "../i18n/common.i18n";
 import { facebookCopy } from "../i18n/facebook.i18n";
 import { PublicNavbar } from "./PublicNavbar";
 import { PublicFooter } from "./PublicFooter";
+import { SocialLoginGate } from "./SocialLoginGate";
 import { PublicTikTokChannelGrid } from "./PublicTikTokChannelGrid";
 import { PublicTikTokSelectedBanner } from "./PublicTikTokSelectedBanner";
 import { PublicTikTokVideosSection } from "./PublicTikTokVideosSection";
@@ -120,8 +121,9 @@ export const PublicTikTokConnectView: React.FC = () => {
   const videos = videoData?.videos || [];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
-      <PublicNavbar />
+    <SocialLoginGate redirectTo="/connect/tiktok">
+      <div className="min-h-screen flex flex-col bg-[#FAF9F5] text-stone-900">
+        <PublicNavbar />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
         <FadeIn duration={300}>
@@ -257,6 +259,7 @@ export const PublicTikTokConnectView: React.FC = () => {
         confirmText={t.confirmAction}
         cancelText={modalCancelLabel}
       />
-    </div>
+      </div>
+    </SocialLoginGate>
   );
 };

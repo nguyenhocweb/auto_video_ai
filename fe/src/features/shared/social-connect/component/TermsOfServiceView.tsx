@@ -19,8 +19,6 @@ export const TermsOfServiceView: React.FC = () => {
       effectiveDate={t.effectiveDate}
       summaryTitle={t.summaryTitle}
       summaryPoints={t.summaryPoints}
-      tocTitle={t.tocTitle}
-      tocItems={t.tocItems}
     >
       <section id="acceptance" className="scroll-mt-24 space-y-2">
         <h2 className="text-lg font-bold text-stone-900">{t.s1Title}</h2>
@@ -98,7 +96,7 @@ export const TermsOfServiceView: React.FC = () => {
           <p className="flex items-center gap-2 text-stone-700">
             <FaEnvelope className="text-stone-400 shrink-0" />
             <span>{t.s9EmailLabel}</span>
-            <strong className="text-stone-900">support@nguyen-video.vercel.app</strong>
+            <strong className="text-stone-900">st1vannguyen@gmail.com</strong>
           </p>
         </div>
       </section>

@@ -122,10 +122,6 @@ export const PublicFbTokenModal: React.FC<PublicFbTokenModalProps> = ({
                 </li>
                 <li>
                   {t.modalStep3Pre}
-                  <code className="bg-white/80 px-1 rounded">pages_show_list</code>,{" "}
-                  <code className="bg-white/80 px-1 rounded">pages_read_engagement</code>,{" "}
-                  <code className="bg-white/80 px-1 rounded">pages_read_user_content</code>,{" "}
-                  <code className="bg-white/80 px-1 rounded">pages_manage_posts</code>
                   {t.modalStep3Mid}
                 </li>
                 <li>{t.modalStep4}</li>

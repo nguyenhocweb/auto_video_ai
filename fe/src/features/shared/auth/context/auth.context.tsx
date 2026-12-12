@@ -12,6 +12,7 @@ interface AuthContextType {
   refreshToken: string | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isSocialManager: boolean;
   isAuthenticated: boolean;
   login: (email: string, pass: string) => Promise<boolean>;
   quickLoginAs: (role: "ADMIN" | "USER") => Promise<void>;
@@ -117,11 +118,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       handleAuthSuccess(res.data);
-      toast.success(`Đăng nhập thành công! Vai trò: ${res.data.user.role === "ADMIN" ? "Quản Trị Viên" : "Người Dùng"}`);
+      const userRole = res.data.user.role;
+      const roleLabel =
+        userRole === "ADMIN"
+          ? "Quản Trị Viên"
+          : userRole === "SOCIAL_MANAGER"
+          ? "Quản lý kênh Facebook & TikTok"
+          : "Người Dùng";
+      toast.success(`Đăng nhập thành công! Vai trò: ${roleLabel}`);
 
-      // Tự động phân luồng theo vai trò được mã hóa trong Access Token
-      if (res.data.user.role === "ADMIN") {
+      let nextPath = "";
+      if (typeof window !== "undefined") {
+        const rawNext = new URLSearchParams(window.location.search).get("next") || "";
+        if (rawNext.startsWith("/") && !rawNext.startsWith("//")) {
+          if (userRole === "SOCIAL_MANAGER") {
+            if (rawNext === "/" || rawNext.startsWith("/connect/facebook") || rawNext.startsWith("/connect/tiktok")) {
+              nextPath = rawNext;
+            }
+          } else {
+            nextPath = rawNext;
+          }
+        }
+      }
+
+      if (nextPath) {
+        router.push(nextPath);
+      } else if (userRole === "ADMIN") {
         router.push("/admin");
+      } else if (userRole === "SOCIAL_MANAGER") {
+        router.push("/connect/facebook");
       } else {
         router.push("/creator/voice");
       }
@@ -160,6 +185,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const isAdmin = user?.role === "ADMIN";
+  const isSocialManager = user?.role === "SOCIAL_MANAGER";
   const isAuthenticated = !!user && !!token;
 
   return (
@@ -170,6 +196,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshToken: refreshTokenVal,
         isLoading,
         isAdmin,
+        isSocialManager,
         isAuthenticated,
         login,
         quickLoginAs,

@@ -1,4 +1,4 @@
-export type UserRole = "ADMIN" | "USER" | "CREATOR";
+export type UserRole = "ADMIN" | "USER" | "CREATOR" | "SOCIAL_MANAGER";
 export type UserStatus = "ACTIVE" | "BLOCKED";
 
 export interface UserProfile {

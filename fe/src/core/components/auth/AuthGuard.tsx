@@ -11,7 +11,7 @@ interface AuthGuardProps {
 }
 
 export const AuthGuard: React.FC<AuthGuardProps> = ({ children, requiredRole }) => {
-  const { user, isAuthenticated, isLoading, isAdmin } = useAuth();
+  const { user, isAuthenticated, isLoading, isAdmin, isSocialManager } = useAuth();
   const [isTimedOut, setIsTimedOut] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -27,9 +27,11 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ children, requiredRole }) 
     if (!isLoading) {
       if (!isAuthenticated && pathname !== "/login") {
         router.push("/login");
+      } else if (isAuthenticated && isSocialManager) {
+        router.replace("/connect/facebook");
       }
     }
-  }, [isLoading, isAuthenticated, pathname, router]);
+  }, [isLoading, isAuthenticated, isSocialManager, pathname, router]);
 
   if (isLoading) {
     return (
@@ -73,6 +75,31 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ children, requiredRole }) 
             className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md"
           >
             Đến trang Đăng Nhập
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isSocialManager) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-stone-200 text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#8C6324] flex items-center justify-center text-xl mx-auto">
+            <FaShieldAlt />
+          </div>
+          <h3 className="text-base font-bold text-stone-900">
+            Không gian Quản lý Kênh Mạng Xã Hội
+          </h3>
+          <p className="text-xs text-stone-500">
+            Tài khoản này chỉ được cấp quyền quản lý kết nối kênh Facebook và TikTok.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/connect/facebook")}
+            className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs cursor-pointer"
+          >
+            Mở Quản lý Kênh Facebook &amp; TikTok
           </button>
         </div>
       </div>

@@ -20,8 +20,6 @@ export const PrivacyPolicyView: React.FC = () => {
       effectiveDate={t.effectiveDate}
       summaryTitle={t.summaryTitle}
       summaryPoints={t.summaryPoints}
-      tocTitle={t.tocTitle}
-      tocItems={t.tocItems}
     >
       <section id="overview" className="scroll-mt-24 space-y-3">
         <h2 className="text-lg font-bold text-stone-900">{t.s1Title}</h2>
@@ -33,31 +31,17 @@ export const PrivacyPolicyView: React.FC = () => {
         <h2 className="text-lg font-bold text-stone-900">{t.s2Title}</h2>
         <p>{t.s2Intro}</p>
 
-        <div className="overflow-x-auto rounded-xl border border-stone-200">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-stone-50 border-b border-stone-200 text-stone-600 font-bold">
-                <th className="py-3 px-3.5">{t.tableHeaders.platform}</th>
-                <th className="py-3 px-3.5">{t.tableHeaders.scopes}</th>
-                <th className="py-3 px-3.5">{t.tableHeaders.purpose}</th>
-                <th className="py-3 px-3.5">{t.tableHeaders.retention}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100 leading-relaxed">
-              {t.tableRows.map((row) => (
-                <tr key={row.platform} className="align-top">
-                  <td className="py-3 px-3.5 font-bold text-stone-900 whitespace-nowrap">
-                    {row.platform}
-                  </td>
-                  <td className="py-3 px-3.5 font-mono text-[11px] text-stone-800">
-                    {row.scopes}
-                  </td>
-                  <td className="py-3 px-3.5 text-stone-700">{row.purpose}</td>
-                  <td className="py-3 px-3.5 text-stone-700">{row.retention}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-3">
+          {t.s2Permissions.map((item) => (
+            <div
+              key={item.platform}
+              className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5 space-y-1.5"
+            >
+              <h3 className="text-sm font-bold text-stone-900">{item.platform}</h3>
+              <p className="text-sm text-stone-700 leading-relaxed">{item.description}</p>
+              <p className="text-xs text-stone-500 leading-relaxed">{item.retention}</p>
+            </div>
+          ))}
         </div>
 
         <div className="rounded-xl bg-stone-50 border border-stone-200 p-4 text-sm space-y-1">
@@ -140,7 +124,7 @@ export const PrivacyPolicyView: React.FC = () => {
           <p className="flex items-center gap-2 text-stone-700">
             <FaEnvelope className="text-stone-400 shrink-0" />
             <span>{t.s8PrivacyEmailLabel}</span>
-            <strong className="text-stone-900">privacy@nguyen-video.vercel.app</strong>
+            <strong className="text-stone-900">st1vannguyen@gmail.com</strong>
           </p>
           <p className="flex items-center gap-2 text-stone-700">
             <FaGlobe className="text-stone-400 shrink-0" />
