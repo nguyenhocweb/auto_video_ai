@@ -71,8 +71,11 @@ def build_ip_key(client_ip: str) -> str:
     return f"ip:{clean}" if clean != "unknown" else ""
 
 
-def build_tiktok_user_key(client_ip: str, session_id: str) -> str:
-    """Tạo user_id cô lập theo IP máy cho TikTok công khai (fallback session_id nếu unknown)."""
+def build_tiktok_user_key(client_ip: str, session_id: str, user_id: str = "") -> str:
+    """Tạo user_id cô lập theo tài khoản đăng nhập (hoặc IP máy) cho TikTok Studio riêng biệt."""
+    if user_id:
+        safe_uid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(user_id).strip())
+        return f"social_user:{safe_uid}"
     clean = normalize_ip(client_ip)
     if clean != "unknown":
         slug = re.sub(r"[^a-zA-Z0-9_-]", "_", clean)

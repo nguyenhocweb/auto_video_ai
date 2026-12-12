@@ -13,7 +13,10 @@ class AuthMongoRepository:
         self.users_col = self.db["users"]
 
     async def get_by_email(self, email: str) -> Optional[Dict[str, Any]]:
-        doc = await self.users_col.find_one({"email": email.strip().lower()})
+        clean = email.strip().lower()
+        doc = await self.users_col.find_one({"email": clean})
+        if not doc:
+            doc = await self.users_col.find_one({"username": clean})
         if doc:
             doc["id"] = str(doc["_id"])
         return doc
@@ -36,6 +39,8 @@ class AuthMongoRepository:
             "created_at": now,
             "updated_at": now,
         }
+        if user_data.get("username"):
+            doc["username"] = str(user_data["username"]).strip().lower()
         res = await self.users_col.insert_one(doc)
         doc["id"] = str(res.inserted_id)
         doc["_id"] = res.inserted_id
@@ -103,7 +108,7 @@ class AuthMongoRepository:
         return res.modified_count > 0
 
     async def init_default_accounts(self) -> None:
-        """Tự động khởi tạo 2 tài khoản mẫu Admin và Creator nếu chưa có."""
+        """Tự động khởi tạo tài khoản mẫu Admin, Creator và Social Manager nếu chưa có."""
         admin = await self.get_by_email("admin@videoai.com")
         if not admin:
             await self.create_user({
@@ -121,6 +126,17 @@ class AuthMongoRepository:
                 "password_hash": hash_password("user123456"),
                 "full_name": "Người Dùng Sáng Tạo (Creator Pro)",
                 "role": "CREATOR",
+                "status": "ACTIVE",
+            })
+
+        social_mgr = await self.get_by_email("test")
+        if not social_mgr:
+            await self.create_user({
+                "email": "test",
+                "username": "test@gnstudio.app",
+                "password_hash": hash_password("Matkhauvideo"),
+                "full_name": "Social Channel Manager (FB & TikTok)",
+                "role": "SOCIAL_MANAGER",
                 "status": "ACTIVE",
             })
 

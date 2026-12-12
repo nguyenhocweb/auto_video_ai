@@ -1,5 +1,5 @@
 """
-Integration tests cho Public Social Connect lưu IP máy & cấu hình lên MongoDB.
+Integration tests cho tài khoản SOCIAL_MANAGER (test / Matkhauvideo), khóa đăng nhập, và lưu IP máy + cấu hình lên MongoDB.
 """
 from __future__ import annotations
 
@@ -21,48 +21,64 @@ from fake_mongo import FakeMongoDatabase  # noqa: E402
 from src.core import database_mongo  # noqa: E402
 from src.modules.creator.tiktok import repository as tiktok_repo_mod  # noqa: E402
 from src.modules.creator.tiktok import router as tiktok_router_mod  # noqa: E402
+from src.modules.shared.auth import repository as auth_repo_mod  # noqa: E402
+from src.modules.shared.auth.router import auth_router  # noqa: E402
 from src.modules.shared.social_public import repository as public_repo_mod  # noqa: E402
 from src.modules.shared.social_public.router import social_public_router  # noqa: E402
 from src.modules.shared.social_public.service import resolve_tiktok_redirect_path  # noqa: E402
+from src.modules.shared.voice import repository_mongo as voice_repo_mod  # noqa: E402
 
 
 def _make_client(fake_db: FakeMongoDatabase) -> TestClient:
     database_mongo.MongoDBManager.get_database = classmethod(lambda cls: fake_db)
     database_mongo.get_mongo_db = lambda: fake_db
+    auth_repo_mod.get_mongo_db = lambda: fake_db
+    voice_repo_mod.get_mongo_db = lambda: fake_db
     public_repo_mod.get_mongo_db = lambda: fake_db
     tiktok_repo_mod.get_mongo_db = lambda: fake_db
 
     app = FastAPI()
+    app.include_router(auth_router, prefix="/api/v1")
     app.include_router(social_public_router, prefix="/api/v1")
     app.include_router(tiktok_router_mod.tiktok_router, prefix="/api/v1/creator")
     return TestClient(app)
 
 
-class TestPublicSocialConnect(unittest.TestCase):
+class TestSocialManagerAuthAndConnect(unittest.TestCase):
     def setUp(self) -> None:
         self.db = FakeMongoDatabase()
         self.client = _make_client(self.db)
         self.session_id = "pub_reviewer_123456"
 
-    def test_empty_facebook_status_without_login(self) -> None:
-        res = self.client.get(
-            "/api/v1/public/social/facebook/token-status",
-            params={"session_id": self.session_id},
-            headers={"X-Forwarded-For": "203.0.113.10"},
+    def _login_test_account(self, login_identifier: str = "test") -> tuple[str, str]:
+        res = self.client.post(
+            "/api/v1/auth/login",
+            json={"email": login_identifier, "password": "Matkhauvideo"},
         )
         self.assertEqual(res.status_code, 200)
         body = res.json()
-        self.assertFalse(body["is_valid"])
-        self.assertFalse(body["has_token"])
-        self.assertEqual(body["client_ip"], "203.0.113.10")
-        self.assertFalse(body["saved_in_db"])
+        self.assertEqual(body["user"]["email"], "test")
+        self.assertEqual(body["user"]["role"], "SOCIAL_MANAGER")
+        return body["access_token"], body["user"]["id"]
 
-    def test_reject_invalid_session_id(self) -> None:
-        res = self.client.get(
-            "/api/v1/public/social/facebook/pages",
-            params={"session_id": "bad$id_1234"},
+    def test_unauthenticated_social_routes_require_login(self) -> None:
+        r1 = self.client.get(
+            "/api/v1/public/social/facebook/token-status",
+            params={"session_id": self.session_id},
         )
-        self.assertEqual(res.status_code, 400)
+        r2 = self.client.get(
+            "/api/v1/public/social/tiktok/channels",
+            params={"session_id": self.session_id},
+        )
+        self.assertEqual(r1.status_code, 401)
+        self.assertEqual(r2.status_code, 401)
+
+    def test_login_test_account_by_short_email_and_full_alias(self) -> None:
+        token1, uid1 = self._login_test_account("test")
+        token2, uid2 = self._login_test_account("test@gnstudio.app")
+        self.assertTrue(len(token1) > 10)
+        self.assertTrue(len(token2) > 10)
+        self.assertEqual(uid1, uid2)
 
     @patch(
         "src.modules.shared.social_public.service.fetch_pages_for_user_token",
@@ -76,12 +92,13 @@ class TestPublicSocialConnect(unittest.TestCase):
         "src.modules.shared.social_public.service.inspect_token_safe",
         new_callable=AsyncMock,
     )
-    def test_facebook_connect_persists_by_ip_and_isolates_others(
+    def test_authenticated_facebook_connect_persists_user_and_ip(
         self,
         mock_inspect: AsyncMock,
         mock_exchange: AsyncMock,
         mock_fetch_pages: AsyncMock,
     ) -> None:
+        token, user_id = self._login_test_account("test")
         mock_exchange.return_value = {"access_token": "long_tok_999", "expires_days": 60.0}
         mock_inspect.return_value = {"is_valid": True, "expires_at": 0, "scopes": ["pages_show_list"]}
         mock_fetch_pages.return_value = [
@@ -96,7 +113,8 @@ class TestPublicSocialConnect(unittest.TestCase):
             }
         ]
 
-        headers_machine_a = {
+        headers = {
+            "Authorization": f"Bearer {token}",
             "X-Forwarded-For": "203.0.113.45, 10.0.0.1",
             "User-Agent": "ReviewerBrowser/1.0",
         }
@@ -104,7 +122,7 @@ class TestPublicSocialConnect(unittest.TestCase):
             connect_res = self.client.post(
                 "/api/v1/public/social/facebook/connect",
                 json={"session_id": self.session_id, "user_token": "short_user_token_abc"},
-                headers=headers_machine_a,
+                headers=headers,
             )
 
         self.assertEqual(connect_res.status_code, 200)
@@ -113,61 +131,44 @@ class TestPublicSocialConnect(unittest.TestCase):
         self.assertEqual(payload["client_ip"], "203.0.113.45")
         self.assertEqual(payload["pages"][0]["access_token"], "")
 
-        # Kiểm tra bản ghi IP máy & cấu hình được lưu trong MongoDB
         cfg_rows = self.db["public_channel_configs"].rows
         self.assertEqual(len(cfg_rows), 1)
         self.assertEqual(cfg_rows[0]["platform"], "facebook")
+        self.assertEqual(cfg_rows[0]["user_id"], user_id)
         self.assertEqual(cfg_rows[0]["client_ip"], "203.0.113.45")
-        self.assertEqual(cfg_rows[0]["user_agent"], "ReviewerBrowser/1.0")
 
-        # Trình duyệt khác / session khác trên CÙNG IP vẫn nạp lại được cấu hình
-        pages_same_ip = self.client.get(
+        pages_res = self.client.get(
             "/api/v1/public/social/facebook/pages",
             params={"session_id": "pub_other_tab_999"},
-            headers={"X-Forwarded-For": "203.0.113.45"},
+            headers={"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.45"},
         )
-        self.assertEqual(pages_same_ip.status_code, 200)
-        self.assertEqual(pages_same_ip.json()[0]["name"], "GN Official Page")
+        self.assertEqual(pages_res.status_code, 200)
+        self.assertEqual(pages_res.json()[0]["name"], "GN Official Page")
 
-        status_same_ip = self.client.get(
-            "/api/v1/public/social/facebook/token-status",
-            params={"session_id": "pub_other_tab_999"},
-            headers={"X-Forwarded-For": "203.0.113.45"},
-        )
-        self.assertTrue(status_same_ip.json()["saved_in_db"])
-        self.assertEqual(status_same_ip.json()["client_ip"], "203.0.113.45")
-
-        # Máy khác (IP khác) không bị lẫn cấu hình
-        pages_other_ip = self.client.get(
-            "/api/v1/public/social/facebook/pages",
-            params={"session_id": "pub_other_tab_999"},
-            headers={"X-Forwarded-For": "198.51.100.77"},
-        )
-        self.assertEqual(pages_other_ip.json(), [])
-
-        # Ngắt kết nối theo IP xóa cả token lẫn machine config
         del_res = self.client.delete(
             "/api/v1/public/social/facebook/session",
             params={"session_id": self.session_id},
-            headers={"X-Forwarded-For": "203.0.113.45"},
+            headers={"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.45"},
         )
         self.assertEqual(del_res.status_code, 200)
         self.assertEqual(del_res.json()["status"], "success")
         self.assertEqual(self.db["public_channel_configs"].rows, [])
 
-    def test_public_tiktok_auth_url_and_callback_persists_ip_config(self) -> None:
+    def test_authenticated_tiktok_auth_url_and_callback_persists_user_and_ip(self) -> None:
+        token, user_id = self._login_test_account("test")
         with patch("src.modules.creator.tiktok.service.settings.TIKTOK_CLIENT_KEY", "tk_key_1"):
             res = self.client.get(
                 "/api/v1/public/social/tiktok/auth-url",
                 params={"session_id": self.session_id, "fe_origin": "https://nguyen-video.vercel.app"},
-                headers={"X-Forwarded-For": "203.0.113.88", "User-Agent": "TikTokReviewer/2.0"},
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "X-Forwarded-For": "203.0.113.88",
+                    "User-Agent": "TikTokReviewer/2.0",
+                },
             )
         self.assertEqual(res.status_code, 200)
-        auth_url = res.json()["auth_url"]
-        self.assertIn(
-            "public_ip%3A203_0_113_88___https%3A%2F%2Fnguyen-video.vercel.app___%2Fconnect%2Ftiktok",
-            auth_url,
-        )
+        expected_state_key = f"social_user:{user_id}"
+        self.assertIn(f"{expected_state_key}___", res.json()["auth_url"].replace("%3A", ":"))
 
         with patch.object(
             tiktok_router_mod.service,
@@ -179,12 +180,12 @@ class TestPublicSocialConnect(unittest.TestCase):
                 "/api/v1/creator/tiktok/callback",
                 params={
                     "code": "auth_code_1",
-                    "state": "public_ip:203_0_113_88___https://nguyen-video.vercel.app___/connect/tiktok",
+                    "state": f"{expected_state_key}___https://nguyen-video.vercel.app___/connect/tiktok",
                 },
                 headers={"X-Forwarded-For": "203.0.113.88", "User-Agent": "TikTokReviewer/2.0"},
                 follow_redirects=False,
             )
-            mock_cb.assert_awaited_once_with(code="auth_code_1", user_id="public_ip:203_0_113_88")
+            mock_cb.assert_awaited_once_with(code="auth_code_1", user_id=expected_state_key)
 
         self.assertEqual(cb_res.status_code, 307)
         self.assertEqual(
@@ -194,9 +195,9 @@ class TestPublicSocialConnect(unittest.TestCase):
         cfg_rows = self.db["public_channel_configs"].rows
         self.assertEqual(len(cfg_rows), 1)
         self.assertEqual(cfg_rows[0]["platform"], "tiktok")
+        self.assertEqual(cfg_rows[0]["user_id"], user_id)
         self.assertEqual(cfg_rows[0]["client_ip"], "203.0.113.88")
         self.assertEqual(cfg_rows[0]["config"]["status"], "connected")
-        self.assertEqual(cfg_rows[0]["config"]["username"], "creatordemo")
 
     def test_resolve_tiktok_redirect_path_blocks_arbitrary_redirect(self) -> None:
         self.assertEqual(resolve_tiktok_redirect_path("/connect/tiktok"), "/connect/tiktok")

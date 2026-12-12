@@ -85,7 +85,7 @@ async def oauth_callback(
 
     try:
         saved = await service.handle_callback(code=code, user_id=user_id)
-        if user_id.startswith("public_ip:") or user_id.startswith("public:"):
+        if user_id.startswith(("social_user:", "public_ip:", "public:")):
             try:
                 await SocialPublicService().record_tiktok_callback_config(
                     user_key=user_id,
