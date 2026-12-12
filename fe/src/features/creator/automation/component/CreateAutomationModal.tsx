@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   AutomationCampaign,
   AutomationCampaignCreatePayload,
+  PaperTemplateConfig,
   PlatformTitleConfig,
   ProcessingMode,
   SourceChannelConfig,
@@ -19,6 +20,7 @@ import { TargetPageSelector } from "./TargetPageSelector";
 import { TargetYouTubeChannelSelector } from "./TargetYouTubeChannelSelector";
 import { CrawlStrategySection } from "./CrawlStrategySection";
 import { ProcessingModeSelector } from "./ProcessingModeSelector";
+import { PaperTemplateSelector } from "./PaperTemplateSelector";
 import {
   HashtagConfigSection,
   DEFAULT_FB_TITLE_CONFIG,
@@ -59,6 +61,11 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
   const [voiceName, setVoiceName] = useState<string | undefined>(undefined);
   const [selectedBgmIds, setSelectedBgmIds] = useState<string[]>([]);
   const [keepOriginalAudio, setKeepOriginalAudio] = useState(false);
+  const [paperTemplate, setPaperTemplate] = useState<PaperTemplateConfig>({
+    enabled: false,
+    style: "plain",
+    aspect_ratio: "9:16",
+  });
   const [fbTitleConfig, setFbTitleConfig] = useState<PlatformTitleConfig>({ ...DEFAULT_FB_TITLE_CONFIG });
   const [ytTitleConfig, setYtTitleConfig] = useState<PlatformTitleConfig>({ ...DEFAULT_YT_TITLE_CONFIG });
 
@@ -89,6 +96,9 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
       setVoiceName(initialData.voice_name);
       setSelectedBgmIds(initialData.selected_bgm_ids || []);
       setKeepOriginalAudio(initialData.keep_original_audio || false);
+      setPaperTemplate(
+        initialData.paper_template || { enabled: false, style: "plain", aspect_ratio: "9:16" }
+      );
       setFbTitleConfig(resolveInitialPlatformTitleConfig(initialData, "facebook"));
       setYtTitleConfig(resolveInitialPlatformTitleConfig(initialData, "youtube"));
     } else {
@@ -109,6 +119,7 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
       setVoiceName(undefined);
       setSelectedBgmIds([]);
       setKeepOriginalAudio(false);
+      setPaperTemplate({ enabled: false, style: "plain", aspect_ratio: "9:16" });
       setFbTitleConfig({ ...DEFAULT_FB_TITLE_CONFIG });
       setYtTitleConfig({ ...DEFAULT_YT_TITLE_CONFIG });
     }
@@ -150,6 +161,7 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
       voice_name: voiceName,
       selected_bgm_ids: selectedBgmIds,
       keep_original_audio: keepOriginalAudio,
+      paper_template: paperTemplate,
       title_mode: fbTitleConfig.title_mode,
       custom_title_prefix: fbTitleConfig.custom_title_prefix.trim() || "Bài đăng",
       auto_add_title_tag: fbTitleConfig.auto_add_title_tag,
@@ -242,6 +254,8 @@ export const CreateAutomationModal: React.FC<CreateAutomationModalProps> = ({
               setVoiceName(vName);
             }}
           />
+
+          <PaperTemplateSelector value={paperTemplate} onChange={setPaperTemplate} />
 
           <HashtagConfigSection
             fbConfig={fbTitleConfig}

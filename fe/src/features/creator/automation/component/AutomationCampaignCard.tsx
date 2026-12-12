@@ -1,11 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
-  FaPlay,
   FaSpinner,
-  FaTrashAlt,
-  FaPen,
   FaFacebook,
   FaClock,
   FaCheckCircle,
@@ -19,12 +16,13 @@ import {
   FaVolumeUp,
   FaTimes,
   FaHistory,
+  FaRegStickyNote,
 } from "react-icons/fa";
 import { AutomationCampaign } from "../type/automation.type";
 import { useToggleCampaign } from "../hook/useToggleCampaign";
 import { useRunCampaignNow } from "../hook/useRunCampaignNow";
 import { useClearCampaignError } from "../hook/useClearCampaignError";
-import { ConfirmModal } from "@/src/core/components/layout/public-ConfirmModal";
+import { CampaignCardFooter } from "./CampaignCardFooter";
 import { formatVietnamShortTime } from "@/src/core/lib/date-utils";
 
 interface AutomationCampaignCardProps {
@@ -50,7 +48,6 @@ export const AutomationCampaignCard: React.FC<AutomationCampaignCardProps> = ({
   const toggleMutation = useToggleCampaign();
   const runNowMutation = useRunCampaignNow();
   const clearErrorMutation = useClearCampaignError();
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const modeBadge = MODE_BADGES[campaign.processing_mode] || {
     label: campaign.processing_mode,
     color: "bg-gray-50 text-gray-700 border-gray-200",
@@ -186,6 +183,17 @@ export const AutomationCampaignCard: React.FC<AutomationCampaignCardProps> = ({
             </div>
           )}
 
+          {campaign.paper_template?.enabled && (
+            <div className="flex items-center justify-between">
+              <span className="text-gray-400 flex items-center gap-1">
+                <FaRegStickyNote className="text-[11px] text-amber-600" /> Khung nền giấy:
+              </span>
+              <span className="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 text-[10px]">
+                {campaign.paper_template.style === "grid" ? "Giấy Kẻ Ô" : "Giấy Trơn"} ({campaign.paper_template.aspect_ratio || "9:16"})
+              </span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <span className="text-gray-400 flex items-center gap-1">
               <FaClock className="text-[11px] text-amber-500" /> Tần suất cào:
@@ -244,53 +252,14 @@ export const AutomationCampaignCard: React.FC<AutomationCampaignCardProps> = ({
         </div>
       </div>
 
-      {/* Footer Tác vụ */}
-      <div className="pt-3 border-t border-gray-100 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => runNowMutation.mutate(campaign.id)}
-          disabled={runNowMutation.isPending}
-          className="flex-1 py-1.5 px-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs disabled:opacity-60"
-        >
-          {runNowMutation.isPending ? (
-            <span className="flex items-center gap-1.5"><FaSpinner className="animate-spin text-xs" /> Đang chạy...</span>
-          ) : (
-            <span className="flex items-center gap-1.5"><FaPlay className="text-[10px]" /> Chạy Thử Ngay</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onEdit(campaign)}
-          className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl text-xs transition-colors"
-          title="Chỉnh sửa cấu hình"
-        >
-          <FaPen />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setShowDeleteModal(true)}
-          className="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl text-xs transition-colors"
-          title="Xóa chiến dịch này"
-        >
-          <FaTrashAlt />
-        </button>
-      </div>
-
-      <ConfirmModal
-        isOpen={showDeleteModal}
-        title="Xóa chiến dịch Automation"
-        message={`Bạn có chắc chắn muốn xóa chiến dịch "${campaign.name}" không? Toàn bộ lịch cào tự động và liên kết trang đích sẽ bị hủy bỏ.`}
-        confirmText="Xóa Chiến Dịch"
-        cancelText="Giữ lại"
-        isDangerous={true}
-        isLoading={isDeleting}
-        onConfirm={() => {
-          setShowDeleteModal(false);
-          onDelete(campaign.id);
-        }}
-        onClose={() => setShowDeleteModal(false)}
+      <CampaignCardFooter
+        campaignId={campaign.id}
+        campaignName={campaign.name}
+        isRunningNow={runNowMutation.isPending}
+        isDeleting={isDeleting}
+        onRunNow={(id) => runNowMutation.mutate(id)}
+        onEdit={() => onEdit(campaign)}
+        onDelete={onDelete}
       />
     </div>
   );

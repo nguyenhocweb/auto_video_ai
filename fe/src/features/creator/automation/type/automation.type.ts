@@ -21,6 +21,14 @@ export interface TargetYouTubeChannelConfig {
 
 export type ProcessingMode = "both" | "vietsub" | "dubbing" | "download_only";
 export type TitleMode = "auto_number" | "original_title";
+export type PaperTemplateStyle = "plain" | "grid";
+export type PaperTemplateAspectRatio = "9:16" | "1:1";
+
+export interface PaperTemplateConfig {
+  enabled: boolean;
+  style: PaperTemplateStyle;
+  aspect_ratio: PaperTemplateAspectRatio;
+}
 
 export interface PlatformTitleConfig {
   title_mode: TitleMode;
@@ -71,6 +79,7 @@ export interface AutomationCampaign {
   keep_original_audio?: boolean;
   bgm_volume?: number;
   dual_source?: DualSourceConfig;
+  paper_template?: PaperTemplateConfig | null;
   publish_to_youtube?: boolean;
   youtube_video_type?: "video" | "shorts";
   fb_post_type?: "reel" | "feed";
@@ -111,6 +120,7 @@ export interface AutomationCampaignCreatePayload {
   keep_original_audio?: boolean;
   bgm_volume?: number;
   dual_source?: DualSourceConfig;
+  paper_template?: PaperTemplateConfig | null;
   publish_to_youtube?: boolean;
   youtube_video_type?: "video" | "shorts";
   fb_post_type?: "reel" | "feed";
@@ -144,6 +154,7 @@ export interface AutomationCampaignUpdatePayload {
   keep_original_audio?: boolean;
   bgm_volume?: number;
   dual_source?: DualSourceConfig;
+  paper_template?: PaperTemplateConfig | null;
   publish_to_youtube?: boolean;
   youtube_video_type?: "video" | "shorts";
   fb_post_type?: "reel" | "feed";
