@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import {
   FaEraser,
   FaClosedCaptioning,
@@ -10,9 +9,9 @@ import {
   FaRocket,
   FaVolumeUp,
   FaCheck,
-  FaKey,
 } from "react-icons/fa";
 import { DubbingMode, VoiceSource } from "@/src/features/creator/dubbing/type/dubbing.type";
+import { LocalBrainStatusCard } from "./LocalBrainStatusCard";
 
 interface AutoDubbingConfigPanelProps {
   mode: DubbingMode;
@@ -32,6 +31,10 @@ interface AutoDubbingConfigPanelProps {
   setBgmVolume: (v: number) => void;
   voiceVolume: number;
   setVoiceVolume: (v: number) => void;
+  stylePreset?: string;
+  setStylePreset?: (s: string) => void;
+  translationMode?: string;
+  setTranslationMode?: (m: string) => void;
 }
 
 const SYSTEM_VOICE_PRESETS = [
@@ -57,6 +60,10 @@ export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
   setBgmVolume,
   voiceVolume,
   setVoiceVolume,
+  stylePreset = "natural_genz",
+  setStylePreset,
+  translationMode = "local_agent",
+  setTranslationMode,
 }) => {
   const profileList = Array.isArray(userProfiles)
     ? userProfiles
@@ -242,18 +249,12 @@ export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between px-3 py-1.5 bg-blue-50/70 border border-blue-100 rounded-lg text-[11px] text-blue-900">
-            <span className="flex items-center gap-1.5">
-              <FaKey className="text-blue-600 text-[10px]" />
-              Dịch thuật ngữ cảnh: <b>Gemini Multi-Key Pool</b>
-            </span>
-            <Link
-              href="/creator/settings"
-              className="font-bold text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
-            >
-              Cấu hình Keys →
-            </Link>
-          </div>
+          <LocalBrainStatusCard
+            stylePreset={stylePreset}
+            onChangeStylePreset={(v) => setStylePreset?.(v)}
+            translationMode={translationMode}
+            onChangeTranslationMode={(m) => setTranslationMode?.(m)}
+          />
         </div>
       )}
 

@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React from "react";
+import { FadeIn } from "@/src/core/components/animation/FadeIn";
+import { EditVideoHeaderBanner } from "@/src/features/creator/dubbing/component/EditVideoHeaderBanner";
+import { EditVideoStudio } from "@/src/features/creator/dubbing/component/EditVideoStudio";
+import { EditFinishedVideosTable } from "@/src/features/creator/dubbing/component/EditFinishedVideosTable";
 
-export default function CreatorDubbingPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace("/creator/video");
-  }, [router]);
-
+export default function EditVideoVietsubDubbingPage() {
   return (
-    <div className="py-12 text-center text-xs text-gray-400">
-      Đang chuyển hướng về Studio Tải & Dubbing Video...
-    </div>
+    <FadeIn className="max-w-6xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+      <EditVideoHeaderBanner />
+      <EditVideoStudio />
+      <EditFinishedVideosTable />
+    </FadeIn>
   );
 }

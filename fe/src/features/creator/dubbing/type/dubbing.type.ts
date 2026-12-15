@@ -19,6 +19,9 @@ export interface DubbingTranscribePayload {
 
 export interface DubbingTranscribeResponse {
   video_url: string;
+  resolved_video_url?: string;
+  title?: string;
+  cover_url?: string;
   total_segments: number;
   duration_total: number;
   segments: SubtitleSegment[];
@@ -28,6 +31,34 @@ export interface DubbingTranslatePayload {
   segments: SubtitleSegment[];
   source_lang?: string;
   target_lang?: string;
+  style_preset?: string;
+  translation_mode?: string;
+  video_title?: string;
+}
+
+export interface TranslationStylePreset {
+  id: string;
+  label: string;
+  instruction: string;
+}
+
+export interface LocalBrainStatusResponse {
+  mode: string;
+  online: boolean;
+  endpoint: string;
+  configured_model: string;
+  ctx_size: number;
+  available_models: string[];
+  style_presets: TranslationStylePreset[];
+  vram: {
+    available: boolean;
+    total_mb: number;
+    free_mb: number;
+    used_mb: number;
+    budget_mb: number;
+    over_budget: boolean;
+    active_stage?: string | null;
+  };
 }
 
 export interface DubbingTranslateResponse {
@@ -45,6 +76,10 @@ export interface DubbingRenderPayload {
   voice_volume: number;
   remove_subtitles?: boolean;
   font_size?: number;
+  bgm_ids?: string[];
+  bgm_loop?: boolean;
+  title?: string;
+  cover_url?: string;
 }
 
 export interface AutoDubbingFromUrlPayload {
@@ -58,6 +93,11 @@ export interface AutoDubbingFromUrlPayload {
   font_size?: number;
   bgm_volume?: number;
   voice_volume?: number;
+  bgm_ids?: string[];
+  bgm_loop?: boolean;
+  style_preset?: string;
+  translation_mode?: string;
+  title?: string;
 }
 
 export interface DubbingJobResponse {
@@ -80,10 +120,14 @@ export interface DubbingJobResponse {
   segments_count?: number;
   output_video_url?: string;
   cloudinary_url?: string;
+  cloudinary_public_id?: string;
   subtitle_srt_url?: string;
   subtitle_ass_url?: string;
   error_message?: string;
   remove_subtitles?: boolean;
+  bgm_ids?: string[];
+  bgm_loop?: boolean;
+  bgm_names?: string[];
   created_at: string;
   updated_at?: string;
 }

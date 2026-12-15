@@ -1,4 +1,4 @@
-import axiosClient from "@/src/core/api/axios-instance";
+import axiosClient, { AI_BASE_URL, BASE_URL } from "@/src/core/api/axios-instance";
 import {
   DubbingTranscribePayload,
   DubbingTranscribeResponse,
@@ -8,7 +8,22 @@ import {
   AutoDubbingFromUrlPayload,
   DubbingJobResponse,
   DubbingHistoryResponse,
+  LocalBrainStatusResponse,
 } from "../type/dubbing.type";
+
+/**
+ * Chuẩn hóa URL file đầu ra của tính năng Edit Vietsub & Thuyết Minh:
+ * - Nếu đã là https:// (Cloudinary CDN) -> giữ nguyên.
+ * - Nếu là đường dẫn /api/v1/creator/dubbing/... -> trỏ đúng server AI cá nhân (AI_BASE_URL: 8002).
+ */
+export function resolveDubbingMediaUrl(url?: string): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  const prefix = url.startsWith("/api/v1/creator/dubbing") || url.startsWith("/api/v1/creator/voice")
+    ? AI_BASE_URL
+    : BASE_URL;
+  return `${prefix}${url.startsWith("/") ? "" : "/"}${url}`;
+}
 
 export const dubbingService = {
   async startAutoDubbing(payload: AutoDubbingFromUrlPayload): Promise<DubbingJobResponse> {
@@ -77,6 +92,13 @@ export const dubbingService = {
     const res = await axiosClient.post<{ title: string; caption: string }>(
       "/api/v1/creator/dubbing/translate-content",
       { title, caption }
+    );
+    return res.data;
+  },
+
+  async getLocalBrainStatus(): Promise<LocalBrainStatusResponse> {
+    const res = await axiosClient.get<LocalBrainStatusResponse>(
+      "/api/v1/creator/dubbing/local-brain/status"
     );
     return res.data;
   },

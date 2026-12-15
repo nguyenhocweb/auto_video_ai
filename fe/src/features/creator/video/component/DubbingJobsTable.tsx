@@ -14,6 +14,7 @@ import { ConfirmModal } from "@/src/core/components/layout/public-ConfirmModal";
 import { downloadFileWithPicker } from "@/src/core/lib/file-downloader";
 import { DubbingHistoryItem } from "@/src/features/creator/dubbing/type/dubbing.type";
 import { formatVietnamTime } from "@/src/core/lib/date-utils";
+import { resolveDubbingMediaUrl } from "@/src/features/creator/dubbing/service/dubbing.service";
 import { DubbingStatusBadge } from "./DubbingStatusBadge";
 import { DubbingVideoPreviewModal } from "./DubbingVideoPreviewModal";
 import { DubbingJobDetailModal } from "./DubbingJobDetailModal";
@@ -32,11 +33,7 @@ export const DubbingJobsTable: React.FC = () => {
   const deleteMutation = useDeleteDubbingJob();
   const retryMutation = useRetryDubbingJob();
 
-  const getFullUrl = (url?: string) => {
-    if (!url) return "";
-    if (url.startsWith("http")) return url;
-    return `${process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001"}${url.startsWith("/") ? "" : "/"}${url}`;
-  };
+  const getFullUrl = (url?: string) => resolveDubbingMediaUrl(url);
 
   const totalPages = Math.ceil((data?.total || 0) / limit);
 

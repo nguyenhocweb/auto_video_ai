@@ -24,6 +24,7 @@ import {
   FaSignOutAlt,
   FaUserCircle,
   FaVideo,
+  FaClosedCaptioning,
 } from "react-icons/fa";
 import { SiTiktok } from "react-icons/si";
 import { useAuth } from "@/src/features/shared/auth/hook/useAuth";
@@ -48,6 +49,7 @@ export const MobileNav: React.FC = () => {
     { label: "AI Kể Chuyện & Phim", href: "/creator/storyboard", icon: FaFilm },
     { label: "Mẫu Video CapCut", href: "/creator/templates", icon: FaMagic },
     { label: "Auto Tải Video", href: "/creator/video", icon: FaCloudDownloadAlt },
+    { label: "Edit Vietsub & Thuyết Minh", href: "/creator/dubbing", icon: FaClosedCaptioning },
     { label: "Soi Policy & Viral", href: "/creator/inspector", icon: FaShieldAlt },
     { label: "Facebook Reels", href: "/creator/facebook", icon: FaFacebook },
     { label: "YouTube Shorts", href: "/creator/youtube", icon: FaYoutube },

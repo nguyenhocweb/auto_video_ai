@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { DubbingHistoryItem } from "@/src/features/creator/dubbing/type/dubbing.type";
 import { downloadFileWithPicker } from "@/src/core/lib/file-downloader";
 import { formatVietnamTime } from "@/src/core/lib/date-utils";
+import { resolveDubbingMediaUrl } from "@/src/features/creator/dubbing/service/dubbing.service";
 
 interface DubbingJobDetailModalProps {
   job: DubbingHistoryItem | null;
@@ -36,12 +37,7 @@ export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ jo
 
   if (!job || !mounted) return null;
 
-  const getFullUrl = (url?: string) => {
-    if (!url) return "";
-    if (url.startsWith("http://") || url.startsWith("https://")) return url;
-    const base = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
-    return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-  };
+  const getFullUrl = (url?: string) => resolveDubbingMediaUrl(url);
 
   const videoUrl = job.cloudinary_url || job.output_video_url;
 

@@ -12,6 +12,7 @@ import { DubbingModeSelector } from "./DubbingModeSelector";
 import { VoiceProfileSelector } from "./VoiceProfileSelector";
 import { SubtitleTimelineEditor } from "./SubtitleTimelineEditor";
 import { DubbingResultCard } from "./DubbingResultCard";
+import { LocalBrainStatusCard } from "@/src/features/creator/video/component/LocalBrainStatusCard";
 
 export const DubbingStudio: React.FC = () => {
   const searchParams = useSearchParams();
@@ -26,6 +27,8 @@ export const DubbingStudio: React.FC = () => {
   const [bgmVolume, setBgmVolume] = useState(0.18);
   const [voiceVolume, setVoiceVolume] = useState(1.0);
   const [removeSubtitles, setRemoveSubtitles] = useState(true);
+  const [stylePreset, setStylePreset] = useState("natural_genz");
+  const [translationMode, setTranslationMode] = useState("local_agent");
   const [completedJob, setCompletedJob] = useState<DubbingJobResponse | null>(null);
 
   const transcribeMutation = useDubbingTranscribe();
@@ -54,6 +57,8 @@ export const DubbingStudio: React.FC = () => {
           segments: res.segments,
           source_lang: "zh-CN",
           target_lang: "vi",
+          style_preset: stylePreset,
+          translation_mode: translationMode,
         });
         setSegments(transRes.segments);
       }
@@ -69,6 +74,8 @@ export const DubbingStudio: React.FC = () => {
         segments,
         source_lang: "zh-CN",
         target_lang: "vi",
+        style_preset: stylePreset,
+        translation_mode: translationMode,
       });
       setSegments(transRes.segments);
     } catch (err) {
@@ -161,6 +168,13 @@ export const DubbingStudio: React.FC = () => {
             <DubbingModeSelector
               selectedMode={selectedMode}
               onSelectMode={setSelectedMode}
+            />
+
+            <LocalBrainStatusCard
+              stylePreset={stylePreset}
+              onChangeStylePreset={setStylePreset}
+              translationMode={translationMode}
+              onChangeTranslationMode={setTranslationMode}
             />
 
             {/* Tùy chọn Xóa sạch phụ đề cứng gốc bằng AI Inpainting */}

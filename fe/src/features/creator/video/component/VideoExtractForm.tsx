@@ -28,6 +28,8 @@ export const VideoExtractForm: React.FC = () => {
   const [fontSize, setFontSize] = useState<number>(32);
   const [bgmVolume, setBgmVolume] = useState<number>(0.18);
   const [voiceVolume, setVoiceVolume] = useState<number>(1.0);
+  const [stylePreset, setStylePreset] = useState<string>("natural_genz");
+  const [translationMode, setTranslationMode] = useState<string>("local_agent");
 
   const autoDubbingMutation = useAutoDubbing();
   const { data: profilesData } = useDubbingProfiles();
@@ -76,6 +78,8 @@ export const VideoExtractForm: React.FC = () => {
         font_size: fontSize,
         bgm_volume: bgmVolume,
         voice_volume: voiceVolume,
+        style_preset: stylePreset,
+        translation_mode: translationMode,
       },
       {
         onSuccess: () => {
@@ -177,6 +181,10 @@ export const VideoExtractForm: React.FC = () => {
             setBgmVolume={setBgmVolume}
             voiceVolume={voiceVolume}
             setVoiceVolume={setVoiceVolume}
+            stylePreset={stylePreset}
+            setStylePreset={setStylePreset}
+            translationMode={translationMode}
+            setTranslationMode={setTranslationMode}
           />
         )}
       </form>

@@ -20,6 +20,7 @@ import {
   FaMusic,
   FaFilm,
   FaMagic,
+  FaClosedCaptioning,
 } from "react-icons/fa";
 import { SiTiktok } from "react-icons/si";
 import { useAuth } from "@/src/features/shared/auth/hook/useAuth";
@@ -48,6 +49,11 @@ export const PublicSidebar: React.FC = () => {
       label: "Auto Tải Video",
       href: "/creator/video",
       icon: FaCloudDownloadAlt,
+    },
+    {
+      label: "Edit Vietsub & Thuyết Minh",
+      href: "/creator/dubbing",
+      icon: FaClosedCaptioning,
     },
     {
       label: "Soi Policy & Viral",

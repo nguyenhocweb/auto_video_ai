@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { FaDownload, FaFileAlt, FaCheck, FaPlayCircle } from "react-icons/fa";
 import { DubbingJobResponse } from "../type/dubbing.type";
+import { resolveDubbingMediaUrl } from "../service/dubbing.service";
 
 interface DubbingResultCardProps {
   job: DubbingJobResponse;
@@ -11,12 +12,7 @@ interface DubbingResultCardProps {
 export const DubbingResultCard: React.FC<DubbingResultCardProps> = ({ job }) => {
   const [downloading, setDownloading] = useState<string | null>(null);
 
-  const getFullUrl = (url?: string) => {
-    if (!url) return "";
-    if (url.startsWith("http://") || url.startsWith("https://")) return url;
-    const base = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8001";
-    return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
-  };
+  const getFullUrl = (url?: string) => resolveDubbingMediaUrl(url);
 
   const saveFileWithPicker = async (url: string, suggestedName: string, mimeType: string, ext: string) => {
     setDownloading(ext);

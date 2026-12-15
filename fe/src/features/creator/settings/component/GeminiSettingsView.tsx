@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { FaSlidersH, FaRobot, FaShieldAlt, FaPlus, FaLightbulb, FaBolt, FaCheckCircle } from "react-icons/fa";
+import { FaSlidersH, FaRobot, FaPlus, FaLightbulb, FaBolt, FaMicrochip } from "react-icons/fa";
 import { FadeIn } from "@/src/core/components/animation/FadeIn";
 import { useGeminiKeys } from "../hook/useGeminiKeys";
 import { useGroqKeys } from "../hook/useGroqKeys";
@@ -13,13 +13,14 @@ import { GroqKeysStats } from "./GroqKeysStats";
 import { GroqKeysTable } from "./GroqKeysTable";
 import { AddGroqKeyModal } from "./AddGroqKeyModal";
 import { GroqKeyTesterModal } from "./GroqKeyTesterModal";
+import { LocalBrainSettingsPanel } from "./LocalBrainSettingsPanel";
 import { GeminiKeyItem } from "../type/gemini-key.type";
 import { GroqKeyItem } from "../type/groq-key.type";
 
-type ActiveTab = "groq" | "gemini";
+type ActiveTab = "local" | "groq" | "gemini";
 
 export const GeminiSettingsView: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("groq");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("local");
 
   // Gemini Modals
   const [isGeminiAddOpen, setIsGeminiAddOpen] = useState(false);
@@ -61,7 +62,12 @@ export const GeminiSettingsView: React.FC = () => {
 
           {/* Action Buttons based on Active Tab */}
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full md:w-auto">
-            {activeTab === "groq" ? (
+            {activeTab === "local" ? (
+              <span className="col-span-2 px-4 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl inline-flex items-center justify-center gap-1.5">
+                <FaMicrochip className="text-emerald-600" />
+                <span>Chế độ Mặc định: 0 API Key</span>
+              </span>
+            ) : activeTab === "groq" ? (
               <>
                 <button
                   type="button"
@@ -117,26 +123,43 @@ export const GeminiSettingsView: React.FC = () => {
             </div>
             <div className="text-xs text-gray-700 space-y-1.5 flex-1">
               <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                Chuỗi ưu tiên dịch thuật kịch bản tự động (Failover Pipeline)
+                Chuỗi ưu tiên dịch thuật kịch bản tự động (Zero-Key Local First)
               </h4>
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold py-1">
+                <span className="px-3 py-1 rounded-xl bg-emerald-600 text-white shadow-sm flex items-center gap-1.5">
+                  1. Đầu Não Local Agent (Mặc định • 0 API Key)
+                </span>
+                <span className="text-gray-400">⟶</span>
                 <span className="px-3 py-1 rounded-xl bg-amber-500 text-white shadow-sm flex items-center gap-1.5">
-                  1. ⚡ Groq Cloud (ƯU TIÊN SỐ 1 - Siêu Tốc ~500 words/s)
+                  2. Groq Cloud (Tùy chọn)
                 </span>
                 <span className="text-gray-400">⟶</span>
                 <span className="px-3 py-1 rounded-xl bg-blue-600 text-white shadow-sm flex items-center gap-1.5">
-                  2. ♊ Google Gemini (DỰ PHÒNG SỐ 2)
+                  3. Google Gemini (Tùy chọn)
                 </span>
               </div>
               <p className="leading-relaxed text-gray-600 pt-0.5">
-                Khi có tác vụ dịch phim, hệ thống sẽ <b>luôn gọi Groq Key trước</b> (model Qwen 3.8 27B) để dịch siêu tốc qua Cloud mà không tốn bất kỳ dung lượng đĩa hay RAM máy tính nào. Nếu kho Groq chưa có Key hoặc chạm hạn mức, hệ thống <b>tự động chuyển sang xoay tua Gemini</b> một cách liền mạch!
+                Hệ thống ưu tiên tuyệt đối chạy <b>Đầu não AI Local (Ollama / llama-server)</b> hoàn toàn không dùng key bên thứ 3. Tab Groq/Gemini chỉ giữ lại để dự phòng nếu bạn chủ động chuyển chế độ Cloud.
               </p>
             </div>
           </div>
         </div>
 
         {/* Tab Selector */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 border-b border-gray-200 pb-3">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-3 border-b border-gray-200 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("local")}
+            className={`px-3 sm:px-5 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5 sm:gap-2 ${
+              activeTab === "local"
+                ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/25"
+                : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200"
+            }`}
+          >
+            <FaMicrochip className={activeTab === "local" ? "text-white" : "text-emerald-600"} />
+            <span className="truncate">Đầu Não Local</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab("groq")}
@@ -171,7 +194,9 @@ export const GeminiSettingsView: React.FC = () => {
         </div>
 
         {/* Tab Content */}
-        {activeTab === "groq" ? (
+        {activeTab === "local" ? (
+          <LocalBrainSettingsPanel />
+        ) : activeTab === "groq" ? (
           <FadeIn duration={200}>
             <div className="space-y-6">
               <GroqKeysStats keys={groqKeys} />
