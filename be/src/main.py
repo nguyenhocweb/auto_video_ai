@@ -67,6 +67,11 @@ async def shutdown_event():
     """Dừng các background tasks khi tắt server."""
     AutomationScheduler.get_instance().stop()
     MeetingReminderScheduler.get_instance().stop()
+    try:
+        from src.modules.creator.dubbing.dubbing_queue_manager import DubbingQueueManager
+        DubbingQueueManager.get_instance().stop_watchdog()
+    except Exception:
+        pass
 
 
 # Đăng ký Routers Core & Public Social Connect

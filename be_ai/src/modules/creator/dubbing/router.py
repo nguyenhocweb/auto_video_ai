@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -150,6 +151,36 @@ async def render_endpoint(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Lỗi khi khởi chạy render video: {str(exc)}",
         )
+
+
+@router.get(
+    "/local-brain/status",
+    summary="Kiểm tra trạng thái Đầu não AI Local (0 API Key), VRAM và danh sách phong cách dịch",
+)
+async def local_brain_status_endpoint(
+    current_user: dict = Depends(get_current_user),
+):
+    from src.core.engines.dubbing.glossary_rag_store import GlossaryRAGStore
+    from src.core.engines.dubbing.local_llm_client import LocalLLMClient
+    from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
+
+    health = await asyncio.to_thread(LocalLLMClient.health_check)
+    specs = GlossaryRAGStore().load_knowledge_specs().get("genre_rules") or {}
+    raw_presets = specs.get("style_presets") or {}
+    presets = [
+        {"id": k, "label": v.get("label", k), "instruction": v.get("instruction", "")}
+        for k, v in raw_presets.items()
+    ]
+    return {
+        "mode": getattr(settings, "AI_TRANSLATION_MODE", "local_agent"),
+        "online": health.get("online", False),
+        "endpoint": health.get("endpoint", settings.LOCAL_LLM_BASE_URL),
+        "configured_model": getattr(settings, "LOCAL_LLM_MODEL", "qwen3:4b"),
+        "ctx_size": int(getattr(settings, "LOCAL_LLM_CTX_SIZE", 4096)),
+        "available_models": health.get("models", []),
+        "style_presets": presets,
+        "vram": VRAMLeaseManager.get_vram_snapshot(),
+    }
 
 
 @router.get(

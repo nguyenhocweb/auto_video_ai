@@ -11,30 +11,27 @@ import {
   FaCheck,
 } from "react-icons/fa";
 import { DubbingMode, VoiceSource } from "@/src/features/creator/dubbing/type/dubbing.type";
+import { AdaptiveVideoSpeedToggle } from "@/src/features/creator/dubbing/component/AdaptiveVideoSpeedToggle";
+import { OriginalAudioDuckingControl } from "@/src/features/creator/dubbing/component/OriginalAudioDuckingControl";
 import { LocalBrainStatusCard } from "./LocalBrainStatusCard";
 
 interface AutoDubbingConfigPanelProps {
-  mode: DubbingMode;
-  setMode: (m: DubbingMode) => void;
-  voiceSource: VoiceSource;
-  setVoiceSource: (s: VoiceSource) => void;
-  voicePreset: string;
-  setVoicePreset: (p: string) => void;
-  voiceProfileId: string;
-  setVoiceProfileId: (id: string) => void;
+  mode: DubbingMode; setMode: (m: DubbingMode) => void;
+  voiceSource: VoiceSource; setVoiceSource: (s: VoiceSource) => void;
+  voicePreset: string; setVoicePreset: (p: string) => void;
+  voiceProfileId: string; setVoiceProfileId: (id: string) => void;
   userProfiles?: any[];
-  removeSubtitles: boolean;
-  setRemoveSubtitles: (b: boolean) => void;
-  fontSize?: number;
-  setFontSize?: (s: number) => void;
-  bgmVolume: number;
-  setBgmVolume: (v: number) => void;
-  voiceVolume: number;
-  setVoiceVolume: (v: number) => void;
-  stylePreset?: string;
-  setStylePreset?: (s: string) => void;
-  translationMode?: string;
-  setTranslationMode?: (m: string) => void;
+  removeSubtitles: boolean; setRemoveSubtitles: (b: boolean) => void;
+  fontSize?: number; setFontSize?: (s: number) => void;
+  bgmVolume: number; setBgmVolume: (v: number) => void;
+  voiceVolume: number; setVoiceVolume: (v: number) => void;
+  stylePreset?: string; setStylePreset?: (s: string) => void;
+  translationMode?: string; setTranslationMode?: (m: string) => void;
+  adaptiveVideoSpeed?: boolean; setAdaptiveVideoSpeed?: (b: boolean) => void;
+  minVideoSpeed?: number; setMinVideoSpeed?: (s: number) => void;
+  keepOrigAudio?: boolean; setKeepOrigAudio?: (b: boolean) => void;
+  origAudioVolume?: number; setOrigAudioVolume?: (v: number) => void;
+  origAudioDuckVolume?: number; setOrigAudioDuckVolume?: (v: number) => void;
 }
 
 const SYSTEM_VOICE_PRESETS = [
@@ -43,27 +40,12 @@ const SYSTEM_VOICE_PRESETS = [
 ];
 
 export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
-  mode,
-  setMode,
-  voiceSource,
-  setVoiceSource,
-  voicePreset,
-  setVoicePreset,
-  voiceProfileId,
-  setVoiceProfileId,
-  userProfiles,
-  removeSubtitles,
-  setRemoveSubtitles,
-  fontSize = 32,
-  setFontSize,
-  bgmVolume,
-  setBgmVolume,
-  voiceVolume,
-  setVoiceVolume,
-  stylePreset = "natural_genz",
-  setStylePreset,
-  translationMode = "local_agent",
-  setTranslationMode,
+  mode, setMode, voiceSource, setVoiceSource, voicePreset, setVoicePreset,
+  voiceProfileId, setVoiceProfileId, userProfiles, removeSubtitles, setRemoveSubtitles,
+  fontSize = 32, setFontSize, bgmVolume, setBgmVolume, voiceVolume, setVoiceVolume,
+  stylePreset = "natural_genz", setStylePreset, translationMode = "local_agent", setTranslationMode,
+  adaptiveVideoSpeed = false, setAdaptiveVideoSpeed, minVideoSpeed = 0.65, setMinVideoSpeed,
+  keepOrigAudio = true, setKeepOrigAudio, origAudioVolume = 0.9, setOrigAudioVolume, origAudioDuckVolume = 0.18, setOrigAudioDuckVolume,
 }) => {
   const profileList = Array.isArray(userProfiles)
     ? userProfiles
@@ -258,38 +240,17 @@ export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
         </div>
       )}
 
-      {/* 4. Âm lượng BGM & Voice */}
+      {/* 4. Âm thanh gốc Auto-Ducking, Giảm tốc độ & Âm lượng Voice */}
       {mode !== "vietsub" && mode !== "download_only" && (
-        <div className="grid grid-cols-2 gap-4 pt-1">
+        <div className="space-y-2.5 pt-1">
+          <OriginalAudioDuckingControl compact keepOrigAudio={keepOrigAudio} onChangeKeepOrigAudio={(v) => setKeepOrigAudio?.(v)} origAudioVolume={origAudioVolume} onChangeOrigAudioVolume={(v) => setOrigAudioVolume?.(v)} origAudioDuckVolume={origAudioDuckVolume} onChangeOrigAudioDuckVolume={(v) => setOrigAudioDuckVolume?.(v)} />
+          <AdaptiveVideoSpeedToggle compact enabled={adaptiveVideoSpeed} onChangeEnabled={(v) => setAdaptiveVideoSpeed?.(v)} minVideoSpeed={minVideoSpeed} onChangeMinVideoSpeed={(s) => setMinVideoSpeed?.(s)} />
           <div>
             <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-              <span>Nhạc Nền Gốc (Audio Ducking):</span>
-              <span className="font-bold">{Math.round(bgmVolume * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="0.4"
-              step="0.02"
-              value={bgmVolume}
-              onChange={(e) => setBgmVolume(parseFloat(e.target.value))}
-              className="w-full accent-blue-600 h-1 bg-gray-200 rounded cursor-pointer"
-            />
-          </div>
-          <div>
-            <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-              <span>Âm Lượng Thuyết Minh:</span>
+              <span>Âm Lượng Giọng Thuyết Minh Tiếng Việt:</span>
               <span className="font-bold">{Math.round(voiceVolume * 100)}%</span>
             </div>
-            <input
-              type="range"
-              min="0.5"
-              max="1.5"
-              step="0.05"
-              value={voiceVolume}
-              onChange={(e) => setVoiceVolume(parseFloat(e.target.value))}
-              className="w-full accent-blue-600 h-1 bg-gray-200 rounded cursor-pointer"
-            />
+            <input type="range" min="0.5" max="1.5" step="0.05" value={voiceVolume} onChange={(e) => setVoiceVolume(parseFloat(e.target.value))} className="w-full accent-blue-600 h-1 bg-gray-200 rounded cursor-pointer" />
           </div>
         </div>
       )}

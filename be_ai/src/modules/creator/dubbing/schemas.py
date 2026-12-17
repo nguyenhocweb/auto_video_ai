@@ -23,12 +23,18 @@ class DubbingTranscribeResponse(BaseModel):
     total_segments: int
     duration_total: float
     segments: List[SubtitleSegmentSchema]
+    title: Optional[str] = None
+    cover_url: Optional[str] = None
+    resolved_video_url: Optional[str] = None
 
 
 class DubbingTranslateRequest(BaseModel):
     segments: List[SubtitleSegmentSchema] = Field(..., description="Danh sách các đoạn cần dịch")
     source_lang: str = Field(default="zh-CN", description="Ngôn ngữ nguồn")
     target_lang: str = Field(default="vi", description="Ngôn ngữ đích")
+    style_preset: Optional[str] = Field(default="natural_genz", description="Phong cách văn phong Vietsub")
+    translation_mode: str = Field(default="local_agent", description="Động cơ dịch: 'local_agent' (0 API Key) hoặc 'cloud_pool'")
+    video_title: Optional[str] = Field(default=None, description="Tiêu đề video để Planner nắm ngữ cảnh")
 
 
 class DubbingTranslateResponse(BaseModel):
@@ -46,6 +52,15 @@ class DubbingRenderRequest(BaseModel):
     voice_volume: float = Field(default=1.0, description="Âm lượng giọng thuyết minh tiếng Việt (0.5 đến 2.0)")
     remove_subtitles: bool = Field(default=True, description="Xóa sạch phụ đề cứng tiếng Trung gốc bằng AI Inpainting")
     font_size: int = Field(default=31, description="Cỡ chữ phụ đề ASS (20 đến 45, mặc định 31)")
+    bgm_ids: List[str] = Field(default_factory=list, description="Danh sách ID nhạc nền BGM từ Kho Nhạc Nền")
+    bgm_loop: bool = Field(default=True, description="Lặp đi lặp lại danh sách nhạc nền cho hết video")
+    adaptive_video_speed: bool = Field(default=False, description="Tự giảm tốc độ video cục bộ khớp giọng đọc tự nhiên")
+    min_video_speed: float = Field(default=0.65, ge=0.50, le=0.95, description="Sàn tốc độ video tối thiểu (0.55 - 0.75)")
+    keep_orig_audio: bool = Field(default=True, description="Giữ âm thanh gốc video (tự hạ nhỏ khi có giọng đọc)")
+    orig_audio_volume: float = Field(default=0.90, ge=0.0, le=1.0, description="Âm lượng gốc khi không có giọng đọc (0.0 - 1.0)")
+    orig_audio_duck_volume: float = Field(default=0.18, ge=0.0, le=0.60, description="Âm lượng gốc khi đang có giọng đọc (0.0 - 0.6)")
+    title: Optional[str] = Field(default=None, description="Tiêu đề video hiển thị (nếu có)")
+    cover_url: Optional[str] = Field(default=None, description="Ảnh bìa video (nếu có)")
 
 
 class AutoDubbingFromUrlRequest(BaseModel):
@@ -59,6 +74,16 @@ class AutoDubbingFromUrlRequest(BaseModel):
     bgm_volume: float = Field(default=0.18, description="Âm lượng nhạc nền")
     voice_volume: float = Field(default=1.0, description="Âm lượng thuyết minh")
     font_size: int = Field(default=31, description="Cỡ chữ phụ đề ASS (20 đến 45, mặc định 31)")
+    style_preset: str = Field(default="natural_genz", description="Phong cách văn phong Vietsub")
+    translation_mode: str = Field(default="local_agent", description="Động cơ dịch: 'local_agent' (0 API Key) hoặc 'cloud_pool'")
+    bgm_ids: List[str] = Field(default_factory=list, description="Danh sách ID nhạc nền BGM từ Kho Nhạc Nền")
+    bgm_loop: bool = Field(default=True, description="Lặp đi lặp lại danh sách nhạc nền cho hết video")
+    adaptive_video_speed: bool = Field(default=False, description="Tự giảm tốc độ video cục bộ khớp giọng đọc tự nhiên")
+    min_video_speed: float = Field(default=0.65, ge=0.50, le=0.95, description="Sàn tốc độ video tối thiểu (0.55 - 0.75)")
+    keep_orig_audio: bool = Field(default=True, description="Giữ âm thanh gốc video (tự hạ nhỏ khi có giọng đọc)")
+    orig_audio_volume: float = Field(default=0.90, ge=0.0, le=1.0, description="Âm lượng gốc khi không có giọng đọc (0.0 - 1.0)")
+    orig_audio_duck_volume: float = Field(default=0.18, ge=0.0, le=0.60, description="Âm lượng gốc khi đang có giọng đọc (0.0 - 0.6)")
+    title: Optional[str] = Field(default=None, description="Tiêu đề tùy chỉnh (nếu có)")
 
 
 class DubbingCleanVideoRequest(BaseModel):
@@ -87,11 +112,22 @@ class DubbingJobResponse(BaseModel):
     segments_count: Optional[int] = 0
     output_video_url: Optional[str] = None
     cloudinary_url: Optional[str] = None
+    cloudinary_public_id: Optional[str] = None
     subtitle_srt_url: Optional[str] = None
     subtitle_ass_url: Optional[str] = None
     error_message: Optional[str] = None
     remove_subtitles: Optional[bool] = True
     font_size: Optional[int] = 31
+    bgm_ids: List[str] = Field(default_factory=list)
+    bgm_loop: bool = True
+    bgm_names: List[str] = Field(default_factory=list)
+    adaptive_video_speed: bool = False
+    min_video_speed: Optional[float] = 0.65
+    keep_orig_audio: bool = True
+    orig_audio_volume: Optional[float] = 0.90
+    orig_audio_duck_volume: Optional[float] = 0.18
+    warped_duration_sec: Optional[float] = None
+    avg_video_speed: Optional[float] = None
     created_at: Union[str, datetime.datetime]
     updated_at: Optional[Union[str, datetime.datetime]] = None
 

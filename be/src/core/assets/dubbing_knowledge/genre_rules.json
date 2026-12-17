@@ -1,0 +1,71 @@
+{
+  "style_presets": {
+    "natural_genz": {
+      "label": "Tự nhiên đời thường / Khẩu ngữ Douyin",
+      "instruction": "Dùng khẩu ngữ Việt tự nhiên, ngắn gọn, có nhịp nói đời thường (chốt, toang, quay xe, ảo thật đấy). Cấm dùng từ Hán Việt cứng hoặc văn sách giáo khoa."
+    },
+    "cinematic_standard": {
+      "label": "Phim ảnh chuẩn mực & Cảm xúc",
+      "instruction": "Lời thoại mượt mà, giàu cảm xúc, giữ đúng vai vế xưng hô theo tình huống kịch tính, tránh thô tục quá đà nhưng phải giống người Việt nói thật."
+    },
+    "ancient_hanviet": {
+      "label": "Cổ trang / Tiên hiệp / Đạo sĩ",
+      "instruction": "Giữ trọn khí chất Hán Việt chuẩn mực (Ta - Ngươi, Huynh - Đệ, Bổn tọa, Đạo hữu, Sư tôn). Tuyệt đối cấm từ tiếng Anh hoặc tiếng lóng hiện đại."
+    },
+    "fast_review": {
+      "label": "Review phim / Kể chuyện tốc độ cao",
+      "instruction": "Ngắt câu cực gãy gọn, súc tích <= 3.5 từ/giây để thuyết minh đọc trôi chảy không vấp, giữ giọng kể cuốn hút khán giả."
+    }
+  },
+  "genres": [
+    {
+      "id": "ancient_wuxia",
+      "name": "Cổ trang / Tiên hiệp / Kiếm hiệp / Đạo sĩ",
+      "keywords": ["陛下", "皇上", "师父", "师兄", "师弟", "本座", "宗门", "江湖", "大侠", "弟子", "老祖", "道长", "贫道", "天师", "尸变", "雷法", "妖", "魔", "仙", "渡劫", "灵气"],
+      "default_style": "ancient_hanviet",
+      "pronouns": "Ta - Ngươi, Huynh - Đệ, Sư phụ - Con/Đồ nhi, Bổn tọa - Ngươi, Bần đạo - Thí chủ, Tỷ - Muội. CẤM dùng Tôi - Bạn."
+    },
+    {
+      "id": "ceo_romance",
+      "name": "Tổng tài / Ngôn tình / Công sở kịch tính",
+      "keywords": ["陆总", "总裁", "夫人", "合同", "秘书", "公司", "董事长", "少爷", "大小姐", "离婚", "白月光", "绿茶", "未婚妻", "集团"],
+      "default_style": "cinematic_standard",
+      "pronouns": "Sếp/Chủ tịch - Cô/Cậu/Tôi; Vợ chồng/Người yêu: Anh - Em hoặc Tôi - Anh/Cô khi rạn nứt. CẤM Mày - Tao giữa cấp dưới và sếp."
+    },
+    {
+      "id": "underworld_action",
+      "name": "Giang hồ / Hành động / Hình sự",
+      "keywords": ["老大", "大哥", "兄弟", "警官", "手下", "堂口", "混混", "帮派", "干掉", "弄死", "仇人", "报仇", "地盘"],
+      "default_style": "cinematic_standard",
+      "pronouns": "Đại ca - Em, Mày - Tao, Anh - Chú, Tôi - Ông/Cảnh sát. CẤM dịch '老大' thành 'ông trùm'."
+    },
+    {
+      "id": "family_emotion",
+      "name": "Gia đình / Tình cảm / Cảm động",
+      "keywords": ["爸", "妈", "爸爸", "妈妈", "爷爷", "奶奶", "女儿", "儿子", "外婆", "家里", "回家", "学费", "攒钱", "大伯", "二伯"],
+      "default_style": "cinematic_standard",
+      "pronouns": "Con - Bố/Mẹ, Cháu - Ông/Bà, Anh/Chị - Em. Giữ sự gần gũi, tình cảm gia đình Việt Nam."
+    },
+    {
+      "id": "movie_review",
+      "name": "Review Phim / Giải thích cốt truyện",
+      "keywords": ["电影", "女主", "男主", "主角", "剧情", "结局", "片段", "故事", "大叔", "小伙", "开局", "没想到"],
+      "default_style": "fast_review",
+      "pronouns": "Người kể xưng trung tính hoặc kể ngôi thứ 3 (anh chàng, cô nàng, thanh niên này, bà chị). Câu ngắn dứt khoát."
+    },
+    {
+      "id": "horror_system_game",
+      "name": "Kinh dị / Quái đàm / Game Hệ thống / Dị năng",
+      "keywords": ["诡异", "微恐", "系统", "DLC", "玩家", "回档", "序列", "灾厄", "裂口", "异能", "副本", "觉醒", "生存情报", "规则怪谈", "任务"],
+      "default_style": "fast_review",
+      "pronouns": "Tôi - Cậu/Ông bạn/Anh em (người kể chuyện và bạn bè), Hắn/Gã đó (quái vật/kẻ địch). CẤM dịch 'tôi - bạn' cứng nhắc và CẤM bịa tên nhân vật lạ."
+    },
+    {
+      "id": "daily_comedy",
+      "name": "Đời thường / Hài Douyin / Khẩu ngữ",
+      "keywords": ["搞笑", "冤种", "离谱", "社死", "闺蜜", "室友", "相亲", "买单", "外卖", "打游戏", "真香"],
+      "default_style": "natural_genz",
+      "pronouns": "Tao - Mày (bạn thân/cãi nhau), Anh - Em, Cậu - Tớ, Ông - Tôi. CẤM Tôi - Bạn cứng nhắc."
+    }
+  ]
+}

@@ -18,8 +18,14 @@ class Settings(BaseSettings):
     WHISPER_MODEL_SIZE: str = "base"
     JWT_SECRET: str = "video_ai_secure_jwt_secret_key_2026_super_safe"
 
-    # Translation Engine Settings (In-Process Qwen2.5 & LLM APIs)
-    TRANSLATION_ENGINE: str = "qwen" # "qwen" hoặc "gemini"
+    # Translation Engine Settings (Local AI Brain mặc định 0 API Key & Optional Legacy API Pools)
+    TRANSLATION_ENGINE: str = "local_agent" # "local_agent" (mặc định) hoặc "cloud_pool"
+    AI_TRANSLATION_MODE: str = "local_agent" # Chạy 100% Cục bộ không API Key bên thứ 3
+    LOCAL_LLM_BASE_URL: str = "http://127.0.0.1:11434/v1"
+    LOCAL_LLM_MODEL: str = "qwen3:4b"
+    LOCAL_LLM_CTX_SIZE: int = 4096
+    GPU_VRAM_BUDGET_MB: int = 3600
+    ENABLE_NVENC: bool = True
     QWEN_MODEL_ID: str = "Qwen/Qwen2.5-0.5B-Instruct"
     QWEN_DEVICE: str = "cuda:0"
     QWEN_DTYPE: str = "float16" # float16 hoặc float32

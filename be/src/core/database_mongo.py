@@ -15,11 +15,14 @@ class MongoDBManager:
             cls.client = AsyncIOMotorClient(
                 settings.DATABASE_URL,
                 maxPoolSize=50,
-                minPoolSize=1,
-                maxIdleTimeMS=45000,
-                serverSelectionTimeoutMS=5000,
-                connectTimeoutMS=10000,
-                socketTimeoutMS=20000,
+                minPoolSize=0,
+                maxIdleTimeMS=120000,
+                serverSelectionTimeoutMS=15000,
+                connectTimeoutMS=15000,
+                socketTimeoutMS=30000,
+                heartbeatFrequencyMS=30000,
+                retryReads=True,
+                retryWrites=True,
             )
         return cls.client
 

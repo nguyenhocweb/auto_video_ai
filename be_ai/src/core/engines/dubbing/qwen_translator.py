@@ -31,13 +31,16 @@ class QwenInProcessTranslator:
         context: Optional[Dict[str, Any]] = None,
         preferred_model: Optional[str] = None,
         prev_lines: Optional[List[str]] = None,
+        speaker_cues: Optional[List[str]] = None,
     ) -> Optional[List[str]]:
         """Gửi batch kịch bản sang Gemini API qua SDK chính thức google-genai."""
         from google import genai
         from google.genai import types
         from google.genai.errors import APIError
 
-        prompt = build_videolingo_prompt(texts, durations=durations, context=context, prev_lines=prev_lines)
+        prompt = build_videolingo_prompt(
+            texts, durations=durations, context=context, prev_lines=prev_lines, speaker_cues=speaker_cues
+        )
         sys_prompt = (
             "Bạn là đạo diễn lồng tiếng & biên kịch phụ đề điện ảnh cao cấp. "
             "CHỈ dịch từng dòng và bọc toàn bộ trong: --- NỘI DUNG ĐÃ DỊCH --- ... --- HẾT NỘI DUNG ĐÃ DỊCH ---. "
@@ -97,6 +100,7 @@ class QwenInProcessTranslator:
         durations: Optional[List[float]] = None,
         context: Optional[Dict[str, Any]] = None,
         prev_lines: Optional[List[str]] = None,
+        speaker_cues: Optional[List[str]] = None,
     ) -> Optional[List[str]]:
         """Duyệt qua danh sách Key Gemini trong Database và xoay tua tự động (chờ hồi Quota nếu 429)."""
         active_keys: List[Dict[str, Any]] = list(gemini_keys) if gemini_keys else []
@@ -137,6 +141,7 @@ class QwenInProcessTranslator:
                     context=context,
                     preferred_model=k_info.get("model"),
                     prev_lines=prev_lines,
+                    speaker_cues=speaker_cues,
                 )
                 if res:
                     cls._key_index = (start_idx + k_idx + 1) % len(active_keys)
@@ -230,6 +235,7 @@ class QwenInProcessTranslator:
         durations: Optional[List[float]] = None,
         context: Optional[Dict[str, Any]] = None,
         prev_lines: Optional[List[str]] = None,
+        speaker_cues: Optional[List[str]] = None,
     ) -> List[str]:
         """Dịch 1 batch phụ đề bằng 100% Cloud LLM siêu tốc (Groq LPU -> Gemini Multi-Key Pool)."""
         if not texts:
@@ -245,6 +251,7 @@ class QwenInProcessTranslator:
                 durations=durations,
                 context=context,
                 prev_lines=prev_lines,
+                speaker_cues=speaker_cues,
             )
         except Exception as ge:
             logger.debug(f"Groq pool error/bypass: {ge}")
@@ -259,6 +266,7 @@ class QwenInProcessTranslator:
                 durations=durations,
                 context=context,
                 prev_lines=prev_lines,
+                speaker_cues=speaker_cues,
             )
 
         # Nếu cả Groq Pool và Gemini Pool đều không có kết quả -> Báo lỗi rõ ràng để kiểm tra Key

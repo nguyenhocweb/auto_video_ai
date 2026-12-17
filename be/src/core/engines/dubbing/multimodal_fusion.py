@@ -2,6 +2,7 @@ import re
 import logging
 from typing import List, Dict, Any, Optional
 from rapidfuzz import fuzz
+from src.core.engines.dubbing.english_leak_guard import deduplicate_consecutive_segments
 from src.core.engines.dubbing.hallucination_filter import is_hallucinated_segment
 
 logger = logging.getLogger("multimodal_fusion")
@@ -18,11 +19,11 @@ class MultimodalFusionEngine:
 
     @classmethod
     def stitch_consecutive_ocr_fragments(
-        cls, ocr_segments: List[Dict[str, Any]], max_gap_sec: float = 0.65, max_len: int = 24
+        cls, ocr_segments: List[Dict[str, Any]], max_gap_sec: float = 0.75, max_len: int = 28
     ) -> List[Dict[str, Any]]:
         """
-        Gom các mảnh câu vụn vặt do chữ nhấp nháy trên màn hình thành câu trọn vẹn ngữ nghĩa.
-        Ví dụ: '人都死了2000' + '多年了还有意识' -> '人都死了2000多年了还有意识'
+        Gom các mảnh câu vụn vặt hoặc vế câu chưa khép ý do chữ nhấp nháy trên màn hình thành câu trọn vẹn.
+        Ví dụ: '虽然他没说' + '但我早就猜到了' -> '虽然他没说但我早就猜到了'
         """
         if not ocr_segments:
             return []
@@ -30,6 +31,9 @@ class MultimodalFusionEngine:
         stitched: List[Dict[str, Any]] = []
         curr = dict(ocr_segments[0])
         sentence_end_punc = re.compile(r"[。！？!?；;]$")
+        unclosed_clause_tail = re.compile(r"(?:虽然|如果|因为|只要|不仅|既然|为了|哪怕|就算|但是|而且|可是|的|了|着|地)$")
+        opening_clause_head = re.compile(r"^(?:虽然|尽管|如果|要是|因为|既然|只要|只有|哪怕|就算|不管|无论)")
+        next_clause_conj = re.compile(r"^(?:但是|但|可是|不过|然而|所以|因此|于是|而且|并且|却|否则)")
 
         for next_seg in ocr_segments[1:]:
             curr_text = curr.get("text_origin", "").strip()
@@ -38,24 +42,33 @@ class MultimodalFusionEngine:
             combined_len = len(curr_text) + len(next_text)
             combined_dur = next_seg["end"] - curr["start"]
 
-            # Điều kiện ghép câu:
-            # 1. Khoảng cách thời gian ngắn (<= 0.65s)
-            # 2. Câu hiện tại chưa có dấu chấm hết câu
-            # 3. Một trong 2 vế bị ngắn (<= 7 ký tự) hoặc kết thúc bằng dấu phẩy (bị cắt vụn)
-            # 4. Tổng độ dài không vượt quá 22 chữ và thời lượng <= 5.5s
-            is_fragment = len(curr_text) <= 7 or len(next_text) <= 7 or curr_text.endswith((",", "，", "、"))
+            is_clause_pair = (
+                bool(unclosed_clause_tail.search(curr_text))
+                or (bool(opening_clause_head.search(curr_text)) and not sentence_end_punc.search(curr_text))
+                or bool(next_clause_conj.search(next_text))
+            )
+            is_fragment = (
+                len(curr_text) <= 6
+                or len(next_text) <= 7
+                or curr_text.endswith((",", "，", "、"))
+                or bool(re.search(r"\d$", curr_text))
+                or is_clause_pair
+            )
             can_stitch = (
                 gap <= max_gap_sec
                 and is_fragment
                 and not sentence_end_punc.search(curr_text)
                 and combined_len <= max_len
-                and combined_dur <= 5.5
+                and combined_dur <= 6.0
+                and (combined_len / max(0.4, combined_dur)) <= 11.5
                 and curr_text != next_text
                 and not (curr_text in next_text or next_text in curr_text)
             )
 
             if can_stitch:
-                curr["text_origin"] = f"{curr_text}{next_text}"
+                needs_comma = is_clause_pair and not curr_text.endswith((",", "，", "、"))
+                join_sep = "，" if needs_comma else ""
+                curr["text_origin"] = f"{curr_text}{join_sep}{next_text}"
                 curr["end"] = next_seg["end"]
                 curr["duration"] = round(curr["end"] - curr["start"], 2)
             else:
@@ -166,21 +179,24 @@ class MultimodalFusionEngine:
         # Bước 4: Sắp xếp theo thứ tự thời gian và giải quyết xung đột timeline
         fused.sort(key=lambda x: x["start"])
 
-        # Chuẩn hóa lại ID và loại trừ va chạm mốc thời gian
+        # Chuẩn hóa lại ID, lọc nhiễu < 0.35s 1 ký tự và giải quyết va chạm mốc thời gian
         result: List[Dict[str, Any]] = []
-        for idx, item in enumerate(fused):
+        for item in fused:
+            txt = str(item.get("text_origin") or "").strip()
+            dur = float(item.get("duration") or (float(item["end"]) - float(item["start"])))
+            if len(txt) <= 1 and dur < 0.35:
+                continue
             if result:
                 prev = result[-1]
-                # Nếu câu sau đè lên câu trước, cắt mốc end của câu trước
                 if prev["end"] > item["start"]:
                     if item["start"] - prev["start"] >= 0.4:
                         prev["end"] = item["start"]
                         prev["duration"] = round(prev["end"] - prev["start"], 2)
                     else:
-                        continue  # Bỏ qua nếu bị đè quá sát
-
+                        continue
             item["id"] = len(result)
             result.append(item)
 
+        result = deduplicate_consecutive_segments(result, text_key="text_origin", sim_threshold=82.0)
         logger.info(f"Dung hợp hoàn tất: Kết xuất {len(result)} câu thoại chuẩn xác cho toàn bộ video.")
         return result

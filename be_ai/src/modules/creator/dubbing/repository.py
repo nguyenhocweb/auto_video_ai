@@ -47,12 +47,25 @@ class DubbingMongoRepository:
             "remove_subtitles": data.get("remove_subtitles", True),
             "bgm_volume": data.get("bgm_volume", 0.18),
             "voice_volume": data.get("voice_volume", 1.0),
+            "bgm_ids": list(data.get("bgm_ids") or []),
+            "bgm_loop": bool(data.get("bgm_loop", True)),
+            "bgm_names": list(data.get("bgm_names") or []),
+            "adaptive_video_speed": bool(data.get("adaptive_video_speed", False)),
+            "min_video_speed": float(data.get("min_video_speed", 0.65) or 0.65),
+            "keep_orig_audio": bool(data.get("keep_orig_audio", True)),
+            "orig_audio_volume": float(data.get("orig_audio_volume", 0.90) if data.get("orig_audio_volume") is not None else 0.90),
+            "orig_audio_duck_volume": float(data.get("orig_audio_duck_volume", 0.18) if data.get("orig_audio_duck_volume") is not None else 0.18),
+            "warped_duration_sec": None,
+            "avg_video_speed": None,
+            "style_preset": data.get("style_preset", "natural_genz"),
+            "translation_mode": data.get("translation_mode", "local_agent"),
             "status": data.get("status", "pending"),
             "progress_step": data.get("progress_step", "Đang chờ vào hàng đợi..."),
             "progress_percent": data.get("progress_percent", 0),
             "segments_count": len(data.get("segments", [])),
             "output_video_url": None,
             "cloudinary_url": None,
+            "cloudinary_public_id": None,
             "subtitle_srt_url": None,
             "subtitle_ass_url": None,
             "error_message": None,
@@ -73,11 +86,15 @@ class DubbingMongoRepository:
         cover_url: Optional[str] = None,
         output_video_url: Optional[str] = None,
         cloudinary_url: Optional[str] = None,
+        cloudinary_public_id: Optional[str] = None,
+        bgm_names: Optional[List[str]] = None,
         subtitle_srt_url: Optional[str] = None,
         subtitle_ass_url: Optional[str] = None,
         error_message: Optional[str] = None,
         segments_count: Optional[int] = None,
         segments: Optional[List[Dict[str, Any]]] = None,
+        warped_duration_sec: Optional[float] = None,
+        avg_video_speed: Optional[float] = None,
     ) -> bool:
         """Cập nhật tiến trình chi tiết của tác vụ chạy ngầm."""
         now = get_vn_now()
@@ -95,6 +112,10 @@ class DubbingMongoRepository:
             update_data["output_video_url"] = output_video_url
         if cloudinary_url is not None:
             update_data["cloudinary_url"] = cloudinary_url
+        if cloudinary_public_id is not None:
+            update_data["cloudinary_public_id"] = cloudinary_public_id
+        if bgm_names is not None:
+            update_data["bgm_names"] = bgm_names
         if subtitle_srt_url is not None:
             update_data["subtitle_srt_url"] = subtitle_srt_url
         if subtitle_ass_url is not None:
@@ -105,6 +126,10 @@ class DubbingMongoRepository:
             update_data["segments_count"] = segments_count
         if segments is not None:
             update_data["segments"] = segments
+        if warped_duration_sec is not None:
+            update_data["warped_duration_sec"] = warped_duration_sec
+        if avg_video_speed is not None:
+            update_data["avg_video_speed"] = avg_video_speed
 
         query_id = ObjectId(job_id) if ObjectId.is_valid(job_id) else job_id
         res = await self.col.update_one({"_id": query_id}, {"$set": update_data})
@@ -118,6 +143,14 @@ class DubbingMongoRepository:
         doc["user_id"] = str(doc.get("user_id", ""))
         doc["created_at"] = to_vn_iso(doc.get("created_at"))
         doc["updated_at"] = to_vn_iso(doc.get("updated_at"))
+        doc["bgm_ids"] = list(doc.get("bgm_ids") or [])
+        doc["bgm_loop"] = bool(doc.get("bgm_loop", True))
+        doc["bgm_names"] = list(doc.get("bgm_names") or [])
+        doc["adaptive_video_speed"] = bool(doc.get("adaptive_video_speed", False))
+        doc["min_video_speed"] = float(doc.get("min_video_speed", 0.65) or 0.65)
+        doc["keep_orig_audio"] = bool(doc.get("keep_orig_audio", True))
+        doc["orig_audio_volume"] = float(doc.get("orig_audio_volume", 0.90) if doc.get("orig_audio_volume") is not None else 0.90)
+        doc["orig_audio_duck_volume"] = float(doc.get("orig_audio_duck_volume", 0.18) if doc.get("orig_audio_duck_volume") is not None else 0.18)
         is_profile = doc.get("voice_source") == "profile" or bool(doc.get("voice_profile_id"))
         current_name = doc.get("voice_name")
         if not current_name or (is_profile and ("Nam Minh" in str(current_name) or "Hoài My" in str(current_name))):
@@ -178,7 +211,7 @@ class DubbingMongoRepository:
         res = await self.col.delete_one({"_id": query_id, **user_q})
         return res.deleted_count > 0
 
-    async def cleanup_stale_processing_jobs(self, timeout_minutes: int = 45) -> int:
+    async def cleanup_stale_processing_jobs(self, timeout_minutes: int = 15) -> int:
         """Chỉ dọn dẹp các tác vụ processing mồ côi thực sự (không có cập nhật > timeout_minutes)."""
         now = get_vn_now()
         threshold_utc = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - datetime.timedelta(minutes=timeout_minutes)

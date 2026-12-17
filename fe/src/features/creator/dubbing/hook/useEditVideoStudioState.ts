@@ -26,6 +26,11 @@ export const useEditVideoStudioState = () => {
   const [voiceVolume, setVoiceVolume] = useState<number>(1.0);
   const [stylePreset, setStylePreset] = useState<string>("natural_genz");
   const [translationMode, setTranslationMode] = useState<string>("local_agent");
+  const [adaptiveVideoSpeed, setAdaptiveVideoSpeed] = useState<boolean>(false);
+  const [minVideoSpeed, setMinVideoSpeed] = useState<number>(0.65);
+  const [keepOrigAudio, setKeepOrigAudio] = useState<boolean>(true);
+  const [origAudioVolume, setOrigAudioVolume] = useState<number>(0.9);
+  const [origAudioDuckVolume, setOrigAudioDuckVolume] = useState<number>(0.18);
 
   const [selectedBgmIds, setSelectedBgmIds] = useState<string[]>([]);
   const [bgmLoop, setBgmLoop] = useState<boolean>(true);
@@ -101,6 +106,11 @@ export const useEditVideoStudioState = () => {
         voice_volume: voiceVolume,
         bgm_ids: selectedBgmIds,
         bgm_loop: bgmLoop,
+        adaptive_video_speed: mode !== "vietsub" ? adaptiveVideoSpeed : false,
+        min_video_speed: minVideoSpeed,
+        keep_orig_audio: keepOrigAudio,
+        orig_audio_volume: origAudioVolume,
+        orig_audio_duck_volume: origAudioDuckVolume,
         style_preset: stylePreset,
         translation_mode: translationMode,
       },
@@ -161,6 +171,11 @@ export const useEditVideoStudioState = () => {
         font_size: fontSize,
         bgm_ids: selectedBgmIds,
         bgm_loop: bgmLoop,
+        adaptive_video_speed: mode !== "vietsub" ? adaptiveVideoSpeed : false,
+        min_video_speed: minVideoSpeed,
+        keep_orig_audio: keepOrigAudio,
+        orig_audio_volume: origAudioVolume,
+        orig_audio_duck_volume: origAudioDuckVolume,
         title: extractedTitle || undefined,
         cover_url: extractedCover || undefined,
       },
@@ -211,6 +226,11 @@ export const useEditVideoStudioState = () => {
     voiceVolume, setVoiceVolume,
     stylePreset, setStylePreset,
     translationMode, setTranslationMode,
+    adaptiveVideoSpeed, setAdaptiveVideoSpeed,
+    minVideoSpeed, setMinVideoSpeed,
+    keepOrigAudio, setKeepOrigAudio,
+    origAudioVolume, setOrigAudioVolume,
+    origAudioDuckVolume, setOrigAudioDuckVolume,
     selectedBgmIds, setSelectedBgmIds,
     bgmLoop, setBgmLoop,
     bgmVolume, setBgmVolume,

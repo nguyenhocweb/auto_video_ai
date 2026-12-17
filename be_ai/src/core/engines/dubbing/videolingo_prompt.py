@@ -2,12 +2,18 @@ import re
 from typing import List, Optional, Dict, Any
 
 
-def extract_terms_and_context(all_texts: List[str]) -> Dict[str, Any]:
+def extract_terms_and_context(
+    all_texts: List[str],
+    video_title: Optional[str] = None,
+    media_context: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
-    Kỹ thuật VideoLingo Step 4.1: Phân tích thể loại và trích xuất bảng thuật ngữ/đại từ xưng hô toàn cục.
+    Kỹ thuật VideoLingo Step 4.1: Phân tích thể loại, tiêu đề, top captions và bảng thuật ngữ/đại từ.
     Khóa cố định phong cách dịch cho toàn bộ video, chống phân mảnh cách gọi giữa các đoạn.
     """
-    joined_sample = " ".join(all_texts[:80])
+    top_captions = (media_context or {}).get("top_captions") or []
+    speakers_info = (media_context or {}).get("speakers") or {}
+    joined_sample = " ".join([video_title or "", *top_captions, *all_texts[:80]])
 
     # 1. Nhận diện thể loại tác phẩm
     ancient_score = len(
@@ -54,6 +60,9 @@ def extract_terms_and_context(all_texts: List[str]) -> Dict[str, Any]:
         "genre": genre,
         "pronouns_rule": pronouns_rule,
         "locked_terms": locked_terms,
+        "video_title": (video_title or "").strip(),
+        "top_captions": list(top_captions)[:5],
+        "speakers": speakers_info,
     }
 
 
@@ -62,20 +71,24 @@ def build_videolingo_prompt(
     durations: Optional[List[float]] = None,
     context: Optional[Dict[str, Any]] = None,
     prev_lines: Optional[List[str]] = None,
+    speaker_cues: Optional[List[str]] = None,
 ) -> str:
     """
     Xây dựng prompt dịch thuật phụ đề điện ảnh: Đầy đủ ý nghĩa, tự nhiên, chống ảo giác.
-    Có Sliding Window Context kế thừa ngữ cảnh mạch phim của các câu trước.
+    Có Sliding Window Context + Speaker Cues + Top Captions.
     """
     indexed_lines = []
     for i, text in enumerate(texts):
-        indexed_lines.append(f"LINE_{i}: {text}")
+        cue = speaker_cues[i].strip() if speaker_cues and i < len(speaker_cues) and speaker_cues[i] else ""
+        prefix = f"[{cue}] " if cue else ""
+        indexed_lines.append(f"LINE_{i}: {prefix}{text}")
 
     joined_input = "\n".join(indexed_lines)
 
     genre_desc = ""
     pronouns_desc = ""
     terms_desc = ""
+    meta_desc = ""
     prev_context_desc = ""
 
     if prev_lines:
@@ -84,6 +97,10 @@ def build_videolingo_prompt(
             prev_context_desc = "CÁC CÂU THOẠI LIỀN TRƯỚC (Dùng để nối liền mạch cảm xúc & xưng hô):\n" + "\n".join(f"- {p}" for p in clean_prev) + "\n\n"
 
     if context:
+        if context.get("video_title"):
+            meta_desc += f"Tiêu đề video gốc: {context['video_title']}.\n"
+        if context.get("top_captions"):
+            meta_desc += f"Chữ tiêu đề trên màn hình: {' | '.join(context['top_captions'])}.\n"
         if context.get("genre"):
             genre_desc = f"Bối cảnh thể loại: {context['genre']}.\n"
         if context.get("pronouns_rule"):
@@ -99,6 +116,7 @@ def build_videolingo_prompt(
 
     return (
         "Vai trò: Biên kịch dịch thoại điện ảnh Trung -> Việt khẩu ngữ tự nhiên.\n"
+        f"{meta_desc}"
         f"{genre_desc}"
         f"{pronouns_desc}"
         f"{terms_desc}"

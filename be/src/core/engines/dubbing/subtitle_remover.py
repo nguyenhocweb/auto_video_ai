@@ -4,6 +4,8 @@ import logging
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 
+from src.core.engines.dubbing.ocr_frame_streamer import compute_subtitle_band, get_cached_subtitle_box
+
 logger = logging.getLogger("subtitle_remover")
 
 
@@ -28,6 +30,12 @@ class SubtitleRemover:
         - Ưu tiên lấy mẫu đúng các khung hình có câu thoại đang nói (dựa vào segments Whisper).
         - Trả về: (ymin_ratio, ymax_ratio, recommended_margin_v)
         """
+        if sample_count == 20:
+            cached_box = get_cached_subtitle_box(video_path)
+            if cached_box:
+                logger.info(f"Tái sử dụng vùng phụ đề đã định vị từ Bước 2 OCR (0ms): {cached_box}")
+                return cached_box
+
         is_vertical = False
         try:
             import cv2
@@ -126,37 +134,13 @@ class SubtitleRemover:
 
             cap.release()
 
-            if detected_boxes:
-                centers = [(b[0] + b[1]) / 2.0 for b in detected_boxes]
-                med_center = float(np.median(centers))
-                inliers = [b for b in detected_boxes if abs(((b[0] + b[1]) / 2.0) - med_center) < h * 0.045]
-                valid_boxes = inliers if inliers else detected_boxes
-
-                med_top = float(np.median([b[0] for b in valid_boxes]))
-                med_bot = float(np.median([b[1] for b in valid_boxes]))
-                text_h = max(int(h * 0.025), med_bot - med_top)
-
-                # Padding ôm vừa khít phụ đề gốc (~1.2% màn hình, không trùm lên người nhân vật)
-                pad_top = max(int(h * 0.010), int(text_h * 0.18))
-                pad_bot = max(int(h * 0.010), int(text_h * 0.18))
-
-                ymin_r = max(0.75 if is_vertical else 0.78, (med_top - pad_top) / h)
-                ymax_r = min(0.965, (med_bot + pad_bot) / h)
-
-                # KHỐNG CHẾ CỨNG: Chiều cao dải mờ tối đa 10.5% màn hình (triệt tiêu 100% khung mờ to đùng)
-                if (ymax_r - ymin_r) > 0.105:
-                    mid = (ymin_r + ymax_r) / 2.0
-                    ymin_r = max(0.75 if is_vertical else 0.78, mid - 0.052)
-                    ymax_r = min(0.965, mid + 0.052)
-
-                center_y = (ymin_r + ymax_r) / 2.0
-                margin_v = max(30, int((1.0 - center_y) * 1080 - 21))
-                margin_v = max(110, min(170, margin_v)) if is_vertical else max(85, min(125, margin_v))
+            band = compute_subtitle_band(detected_boxes, h, is_vertical)
+            if band:
                 logger.info(
-                    f"Đã nhận diện chuẩn xác phụ đề gốc: Y:[{ymin_r*100:.1f}% -> {ymax_r*100:.1f}%], "
-                    f"Chiều cao dải mờ: {(ymax_r-ymin_r)*100:.1f}%, MarginV={margin_v} (Dựa trên {len(valid_boxes)} mẫu)"
+                    f"Đã nhận diện chuẩn xác phụ đề gốc: Y:[{band[0]*100:.1f}% -> {band[1]*100:.1f}%], "
+                    f"MarginV={band[2]} (Dựa trên {len(detected_boxes)} mẫu)"
                 )
-                return round(ymin_r, 3), round(ymax_r, 3), margin_v
+                return band
 
         except Exception as e:
             logger.warning(f"Lỗi khi nhận diện vùng phụ đề ({e}), áp dụng Safe Cinematic Band.")
@@ -204,6 +188,33 @@ class SubtitleRemover:
         return "+".join(expr_parts)
 
     @classmethod
+    def build_blur_filter_chain(
+        cls,
+        segments: Optional[List[Dict[str, Any]]] = None,
+        ymin_ratio: float = 0.840,
+        ymax_ratio: float = 0.935,
+        xmin_ratio: float = 0.08,
+        xmax_ratio: float = 0.92,
+        blur_radius: int = 22,
+        in_label: str = "0:v",
+        out_label: str = "v_clean",
+    ) -> str:
+        """Tạo chuỗi filter_complex dải mờ Soft Blur Strip (cho phép ghép chung 1-pass render)."""
+        w_ratio = xmax_ratio - xmin_ratio
+        h_ratio = ymax_ratio - ymin_ratio
+        enable_expr = cls.build_timeline_enable_expr(segments) if segments else ""
+        overlay_opts = f"x=2*floor(W*{xmin_ratio:.3f}/2):y=2*floor(H*{ymin_ratio:.3f}/2)"
+        if enable_expr:
+            overlay_opts += f":enable='{enable_expr}'"
+        return (
+            f"[{in_label}]split[base][crop_in];"
+            f"[crop_in]crop=w=2*floor(iw*{w_ratio:.3f}/2):h=2*floor(ih*{h_ratio:.3f}/2):"
+            f"x=2*floor(iw*{xmin_ratio:.3f}/2):y=2*floor(ih*{ymin_ratio:.3f}/2),"
+            f"gblur=sigma={blur_radius}:steps=3[blurred];"
+            f"[base][blurred]overlay={overlay_opts}[{out_label}]"
+        )
+
+    @classmethod
     def clean_video(
         cls,
         input_video_path: str,
@@ -217,8 +228,6 @@ class SubtitleRemover:
     ) -> str:
         """
         Tạo dải mờ Gaussian tự nhiên xóa sạch chữ gốc, hòa quyện 100% với bố cục cảnh phim.
-        - xmin_ratio=0.08, xmax_ratio=0.92: Phủ 84% bề ngang, thanh thoát, ôm trọn phụ đề.
-        - blur_radius=22, steps=3: Mờ nhuyễn mịn hạt, xóa sạch mọi chi tiết chữ gốc.
         """
         if not os.path.exists(input_video_path):
             raise FileNotFoundError(f"Không tìm thấy video đầu vào: {input_video_path}")
@@ -229,24 +238,15 @@ class SubtitleRemover:
             ymax_ratio = detected_ymax if ymax_ratio is None else ymax_ratio
 
         Path(output_video_path).parent.mkdir(parents=True, exist_ok=True)
-
-        w_ratio = xmax_ratio - xmin_ratio
-        h_ratio = ymax_ratio - ymin_ratio
-
-        enable_expr = ""
-        if segments:
-            enable_expr = cls.build_timeline_enable_expr(segments)
-
-        overlay_opts = f"x=2*floor(W*{xmin_ratio:.3f}/2):y=2*floor(H*{ymin_ratio:.3f}/2)"
-        if enable_expr:
-            overlay_opts += f":enable='{enable_expr}'"
-
-        filter_str = (
-            f"[0:v]split[base][crop_in];"
-            f"[crop_in]crop=w=2*floor(iw*{w_ratio:.3f}/2):h=2*floor(ih*{h_ratio:.3f}/2):"
-            f"x=2*floor(iw*{xmin_ratio:.3f}/2):y=2*floor(ih*{ymin_ratio:.3f}/2),"
-            f"gblur=sigma={blur_radius}:steps=3[blurred];"
-            f"[base][blurred]overlay={overlay_opts}[v_clean]"
+        filter_str = cls.build_blur_filter_chain(
+            segments=segments,
+            ymin_ratio=ymin_ratio,
+            ymax_ratio=ymax_ratio,
+            xmin_ratio=xmin_ratio,
+            xmax_ratio=xmax_ratio,
+            blur_radius=blur_radius,
+            in_label="0:v",
+            out_label="v_clean",
         )
 
         cmd = [

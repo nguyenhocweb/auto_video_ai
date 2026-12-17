@@ -1,79 +1,74 @@
+import asyncio
+import gc
+import logging
 import os
 import re
+import shutil
 import uuid
-import random
-import asyncio
-import subprocess
-import logging
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
 from pydub import AudioSegment
-import edge_tts
+
 from src.core.config import settings
-from src.core.utils.text_sanitizer import clean_subtitle_text
+from src.core.engines.dubbing.audio_sanitizer import clean_text_for_tts as _clean_tts_text, optimize_text_for_pace as _opt_pace_text
+from src.core.engines.dubbing.tts_synthesizer import (
+    assemble_master_track_numpy,
+    batch_fit_audio_segments,
+    coalesce_voiceover_segments,
+    fit_audio_to_duration_sync,
+    has_audible_waveform,
+    load_audio_fast,
+    normalize_voice_segment,
+    synthesize_segment_edge_tts,
+)
+
+from src.core.engines.dubbing.audio_aligner_helpers import (
+    compute_rate_for_pace,
+    load_omnivoice_profile,
+    synth_edge_tts_batch,
+    synth_omnivoice_segment,
+)
+from src.core.engines.dubbing.video_speed_warper import (
+    TimelineWarpMap,
+    build_warp_map_from_tts_durations,
+    measure_audible_durations_sync,
+)
 
 logger = logging.getLogger("dubbing_audio_aligner")
+
+_PUNCT_ONLY_RE = re.compile(r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$")
 
 
 class DubbingAudioAligner:
     """Engine co giãn tốc độ giọng đọc thuyết minh và ghép timeline chính xác, chống lồng tiếng tuyệt đối."""
 
     DEFAULT_VOICE = "vi-VN-NamMinhNeural"
+    EDGE_CONCURRENCY = 3
 
     @classmethod
     def clean_text_for_tts(cls, text: str) -> str:
         """Làm sạch văn bản đầu vào cho TTS, loại bỏ emoji, tag xưng hô và ký tự lạ gây drop audio."""
-        if not text:
-            return ""
-        clean = clean_subtitle_text(text)
-        clean = re.sub(r"[\u4e00-\u9fff]+", "", clean)
-        _num_map = {"0": "không", "1": "một", "2": "hai", "3": "ba", "4": "bốn", "5": "năm", "6": "sáu", "7": "bảy", "8": "tám", "9": "chín", "10": "mười"}
-        clean = re.sub(r"\b(\d{1,2})\b", lambda m: _num_map.get(m.group(1), m.group(1)), clean)
-        for pat, repl in [(r"\bJS\b", "cương thi"), (r"\bWeChat\b", "tin nhắn"), (r"\bDouyin\b", "mạng xã hội"), (r"\bvcl\b", "quá"), (r"\bvãi\b", "thật sự")]:
-            clean = re.sub(pat, repl, clean, flags=re.IGNORECASE)
-        clean = re.sub(r"([A-Za-zÀ-ỹ\s]{3,20}),\s*\1", r"\1", clean)
-        clean = re.sub(r"[^\w\s\.,!\?\'\"\-\–]", " ", clean, flags=re.UNICODE)
-        clean = re.sub(r"[\,\;\:\-\–\~]+$", ".", clean).strip()
-        clean = re.sub(r"\s+", " ", clean).strip()
-        return f"{clean}..." if clean and len(re.sub(r"[^\w]", "", clean)) <= 2 else clean
+        return _clean_tts_text(text)
 
     @classmethod
     def strip_audio_silence(cls, seg: AudioSegment, silence_thresh: float = -42.0) -> AudioSegment:
-        """Cắt bỏ khoảng lặng đầu (leading silence) để giọng đọc phát ra tức thì ngay khi chữ xuất hiện."""
-        if len(seg) < 120:
+        """Cắt bỏ khoảng lặng đầu/cuối an toàn theo ngưỡng động để không cắt nhầm giọng nói nhỏ."""
+        if len(seg) < 120 or seg.dBFS == float("-inf"):
             return seg
+        gate = min(silence_thresh, float(seg.dBFS) - 18.0)
         start_trim, end_trim, chunk_len = 0, len(seg), 10
-        while start_trim < min(len(seg) - 50, 400) and seg[start_trim : start_trim + chunk_len].dBFS < silence_thresh:
+        while start_trim < min(len(seg) - 50, 400) and seg[start_trim : start_trim + chunk_len].dBFS < gate:
             start_trim += chunk_len
-        while end_trim > start_trim + 50 and seg[end_trim - chunk_len : end_trim].dBFS < silence_thresh:
+        while end_trim > start_trim + 50 and seg[end_trim - chunk_len : end_trim].dBFS < gate:
             end_trim -= chunk_len
         trimmed = seg[start_trim : min(len(seg), end_trim + 80)]
-        return trimmed if len(trimmed) >= 80 else seg
+        return trimmed if len(trimmed) >= max(80, int(len(seg) * 0.45)) else seg
 
     @classmethod
     def optimize_text_for_pace(cls, text: str, available_dur_sec: float) -> str:
         """Tối ưu câu thoại súc tích chuẩn điện ảnh khớp với thời lượng phát âm (~3.5 từ/giây)."""
-        if not text or available_dur_sec <= 0:
-            return text
-        words = text.split()
-        if len(words) <= max(3, int(available_dur_sec * 3.5)):
-            return text
-        condensed = text
-        replacements = [
-            (r"\bở tại nơi này\b", "tại đây"), (r"\bngay tại thời điểm này\b", "lúc này"),
-            (r"\btại thời điểm hiện tại\b", "bây giờ"), (r"\bchẳng phải là .*? hay sao\b", "chẳng phải sao"),
-            (r"\bchính là vì lý do\b", "bởi vì"), (r"\bthực sự là rất\b", "rất"),
-            (r"\bhoàn toàn không có\b", "không có"), (r"\bkhông thể nào mà\b", "không thể"),
-            (r"\bcho dù là như thế nào\b", "dù thế nào"), (r"\bkhông cần phải lo lắng\b", "đừng lo"),
-            (r"\bđợi cho đến khi\b", "chờ khi"), (r"\bsau khi chúng ăn chúng ta\b", "khi chúng ăn"),
-            (r"\bnăng lượng và sức mạnh\b", "sức mạnh"), (r"\bthay đổi thành hình dạng\b", "biến thành"),
-            (r"\btrở thành con người\b", "thành người"), (r"\bchúng ta đã không ăn\b", "ta chưa ăn"),
-            (r"\btiêu thụ quả cay\b", "ăn quả"), (r"\btiêu thụ\b", "ăn"), (r"\btôi cũng không hiểu\b", "tôi không hiểu"),
-            (r"\bnhất định phải\b", "phải"), (r"^(thực ra thì|thế nhưng mà|bởi vì là|nói tóm lại là)\s+", ""),
-        ]
-        for pattern, repl in replacements:
-            condensed = re.sub(pattern, repl, condensed, flags=re.IGNORECASE).strip()
-        return re.sub(r"\s+", " ", condensed).strip()
+        return _opt_pace_text(text, available_dur_sec)
 
     @classmethod
     async def synthesize_single_segment_tts(
@@ -83,8 +78,9 @@ class DubbingAudioAligner:
         voice: str = "vi-VN-NamMinhNeural",
         voice_profile_id: Optional[str] = None,
         rate: Optional[str] = "+8%",
+        timeout_sec: float = 18.0,
     ) -> str:
-        """Sinh âm thanh giọng đọc Edge-TTS với tốc độ nhanh nhẹn (+8%), dứt khoát chuẩn điện ảnh."""
+        """Sinh âm thanh giọng đọc Edge-TTS có timeout bảo vệ cứng (chống treo vô hạn)."""
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
         cleaned_text = cls.clean_text_for_tts(text)
 
@@ -96,48 +92,25 @@ class DubbingAudioAligner:
         dot_clean = re.sub(r"[\,\;\:\-\–\.\!\?…]+$", "", cleaned_text) + "."
         simplified = re.sub(r"[^\w\s\u00C0-\u1EF9]", " ", cleaned_text).strip() + "."
 
-        # BẢO TOÀN GIỌNG NÓI 100%: Tuyệt đối KHÔNG tráo giọng khác giới tính (alt_voice) khi gặp lỗi.
-        # Tất cả các lần thử lại (retries) bắt buộc giữ nguyên 1 giọng duy nhất đã chọn.
-        strategies = [
-            (clean_voice, rate if rate else "+0%", cleaned_text, 0.15),
-            (clean_voice, "+0%", dot_clean, 0.35),
-            (clean_voice, "+0%", simplified, 0.60),
-            (clean_voice, "+0%", f"{cleaned_text[:60]}...", 0.90),
-        ]
-
-        for s_idx, (v_name, v_rate, s_text, sleep_s) in enumerate(strategies):
-            try:
-                Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-                communicate = edge_tts.Communicate(s_text, v_name, rate=v_rate)
-                await communicate.save(output_path)
-                if os.path.exists(output_path) and os.path.getsize(output_path) > 300:
-                    return output_path
-            except Exception as err:
-                logger.warning(f"Edge-TTS '{v_name}' lần {s_idx + 1}/4 ({err}) với '{s_text[:25]}'")
-                await asyncio.sleep(sleep_s + random.uniform(0.05, 0.10))
-
-        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-        AudioSegment.silent(duration=500, frame_rate=24000).export(output_path, format="wav")
-        return output_path
+        return await synthesize_segment_edge_tts(
+            cleaned_text=cleaned_text,
+            dot_clean=dot_clean,
+            simplified=simplified,
+            output_path=output_path,
+            clean_voice=clean_voice,
+            rate=rate,
+            per_attempt_timeout_sec=timeout_sec,
+        )
 
     @classmethod
     def fit_audio_to_duration(
-        cls, input_audio_path: str, output_audio_path: str, target_duration_sec: float, min_speed: float = 1.0, max_speed: float = 1.35
+        cls, input_audio_path: str, output_audio_path: str, target_duration_sec: float, min_speed: float = 1.0, max_speed: float = 1.60
     ) -> str:
-        """Co giãn tốc độ giọng đọc mượt mà (min 1.0x bình thường -> max 1.35x), không làm chậm giọng."""
-        seg = AudioSegment.from_file(input_audio_path)
-        current_dur_sec = len(seg) / 1000.0
-        target_duration_sec = target_duration_sec if target_duration_sec > 0 else current_dur_sec
-        speed_factor = current_dur_sec / target_duration_sec
-        if speed_factor <= 1.0 or (0.98 <= speed_factor <= 1.02):
-            seg.export(output_audio_path, format="wav")
-            return output_audio_path
+        return fit_audio_to_duration_sync(input_audio_path, output_audio_path, target_duration_sec, min_speed, max_speed)
 
-        speed_factor = max(min_speed, min(speed_factor, max_speed))
-        cmd = ["ffmpeg", "-y", "-i", input_audio_path, "-filter:a", f"atempo={speed_factor:.3f}", "-ar", "24000", "-vn", output_audio_path]
-        if subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode != 0:
-            seg.export(output_audio_path, format="wav")
-        return output_audio_path
+    @classmethod
+    def _compute_rate_for_pace(cls, text_to_speak: str, available_dur: float) -> str:
+        return compute_rate_for_pace(text_to_speak, available_dur)
 
     @classmethod
     async def build_dubbing_track(
@@ -147,129 +120,138 @@ class DubbingAudioAligner:
         output_track_path: str,
         voice: str = "vi-VN-NamMinhNeural",
         voice_profile_id: Optional[str] = None,
+        progress_callback: Optional[Callable[[int, int, int], None]] = None,
     ) -> str:
-        """Ghép timeline lồng tiếng tuần tự: Hỗ trợ cả giọng Training/Clone lẫn Neural, triệt tiêu lồng tiếng."""
+        """Wrapper tương thích ngược trả về đường dẫn track lồng tiếng (không giảm tốc video)."""
+        out_path, _ = await cls.build_dubbing_track_with_warp(
+            segments=segments, total_duration_sec=total_duration_sec, output_track_path=output_track_path,
+            voice=voice, voice_profile_id=voice_profile_id, progress_callback=progress_callback,
+            adaptive_video_speed=False,
+        )
+        return out_path
+
+    @classmethod
+    async def build_dubbing_track_with_warp(
+        cls,
+        segments: List[Dict[str, Any]],
+        total_duration_sec: float,
+        output_track_path: str,
+        voice: str = "vi-VN-NamMinhNeural",
+        voice_profile_id: Optional[str] = None,
+        progress_callback: Optional[Callable[[int, int, int], None]] = None,
+        adaptive_video_speed: bool = False,
+        min_video_speed: float = 0.65,
+    ) -> Tuple[str, Optional[TimelineWarpMap]]:
+        """Ghép timeline lồng tiếng + tùy chọn tự giãn tốc độ video cục bộ (giọng giữ tự nhiên 1.0x–1.22x)."""
         temp_dir = settings.TEMP_DIR / f"dub_temp_{uuid.uuid4().hex[:10]}"
         temp_dir.mkdir(parents=True, exist_ok=True)
-
-        trained_model, trained_prompt = None, None
-        if voice_profile_id and str(voice_profile_id).strip() not in ["", "none", "null"]:
-            try:
-                from src.modules.shared.voice.service import OmniVoiceService
-                from src.modules.shared.voice import profile_synthesizer
-                omni_service = OmniVoiceService()
-                trained_model = omni_service.get_model()
-                trained_prompt = await profile_synthesizer.resolve_voice_prompt(trained_model, str(voice_profile_id))
-                logger.info(f"Đã nạp sẵn profile giọng training vào RAM: {voice_profile_id}")
-            except Exception as exc:
-                logger.warning(f"Không thể nạp trước giọng training ({exc}), sẽ fallback về Edge-TTS: {voice}")
-                trained_model, trained_prompt = None, None
+        safe_min_vspd = max(0.50, min(0.95, float(min_video_speed or 0.65)))
+        max_audio_spd = 1.35 if adaptive_video_speed else 1.60
+        trained_model, trained_prompt = await load_omnivoice_profile(voice_profile_id, voice)
 
         try:
-            total_ms = int(total_duration_sec * 1000)
-            master_track = AudioSegment.silent(duration=total_ms, frame_rate=24000)
-            last_end_ms = 0
-
-            # Xử lý tuần tự từng đoạn một (Sequential Chunking), xong đoạn này mới sang đoạn sau
-            for i, seg in enumerate(segments):
-                text = seg.get("text_translated", "").strip()
-                text = re.sub(r"[\u4e00-\u9fff]", "", text).strip()
-                if not text or re.fullmatch(r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$", text):
+            valid_items: List[Dict[str, Any]] = []
+            for idx, seg in enumerate(segments):
+                raw_txt = re.sub(r"[\u4e00-\u9fff]", "", str(seg.get("text_translated") or "")).strip()
+                if not raw_txt or _PUNCT_ONLY_RE.fullmatch(raw_txt):
                     continue
+                s_sec, e_sec = float(seg["start"]), float(seg["end"])
+                if len(raw_txt) <= 1 and (e_sec - s_sec) < 0.35:
+                    continue
+                valid_items.append({"orig_idx": idx, "seg_id": seg.get("id", idx), "start": s_sec, "end": e_sec, "text": raw_txt})
 
-                seg_id, start_sec, end_sec = seg.get("id", i), float(seg["start"]), float(seg["end"])
-                base_dur = max(0.9, end_sec - start_sec)
-                target_start_ms = int(start_sec * 1000)
+            valid_items = coalesce_voiceover_segments(valid_items)
+            total_cnt = len(valid_items)
+            if total_cnt == 0:
+                out = await asyncio.to_thread(assemble_master_track_numpy, [], int(total_duration_sec * 1000), output_track_path)
+                return out, None
 
-                # NGUYÊN TẮC VÀNG CHỐNG LỒNG TIẾNG (ZERO-COLLISION PLAYHEAD):
-                # 1 người thuyết minh không bao giờ nói đè lên chính mình.
-                # Bắt buộc bắt đầu sau khi câu trước đã dứt ít nhất 60ms.
-                actual_start_ms = max(target_start_ms, last_end_ms + 60)
+            raw_files: Dict[int, str] = {}
+            if not (trained_model and trained_prompt):
+                raw_files = await synth_edge_tts_batch(
+                    cls, valid_items, temp_dir, voice, adaptive_video_speed, safe_min_vspd, progress_callback
+                )
+            elif adaptive_video_speed:
+                for pos, it in enumerate(valid_items):
+                    out_raw = str(temp_dir / f"raw_{it['seg_id']}_{pos}.wav")
+                    b_dur = max(0.9, it["end"] - it["start"])
+                    txt_speak = cls.optimize_text_for_pace(it["text"], b_dur / safe_min_vspd)
+                    await synth_omnivoice_segment(cls, trained_model, trained_prompt, txt_speak, out_raw, voice, "+0%", pos)
+                    raw_files[pos] = out_raw
+                    if progress_callback and ((pos + 1) % 3 == 0 or pos + 1 == total_cnt):
+                        progress_callback(pos + 1, total_cnt, 80 + min(7, int(((pos + 1) / total_cnt) * 7)))
 
-                if i + 1 < len(segments):
-                    next_target_start_ms = int(float(segments[i + 1]["start"]) * 1000)
-                    gap_to_next_sec = max(0.6, (next_target_start_ms - actual_start_ms) / 1000.0)
-                    available_dur = max(0.8, min(base_dur + 1.2, gap_to_next_sec))
+            # Pha 1.75: Tính TimelineWarpMap nếu bật chế độ tự giảm tốc độ video
+            warp_map: Optional[TimelineWarpMap] = None
+            effective_total_dur = total_duration_sec
+            if adaptive_video_speed and raw_files:
+                raw_durs = await asyncio.to_thread(
+                    measure_audible_durations_sync, raw_files, load_audio_fast, cls.strip_audio_silence, has_audible_waveform
+                )
+                cand_map = build_warp_map_from_tts_durations(
+                    valid_items, raw_durs, total_duration_sec, min_video_speed=safe_min_vspd, target_voice_speed=1.20
+                )
+                if not cand_map.is_identity:
+                    warp_map = cand_map
+                    valid_items = warp_map.remap_segments(valid_items)
+                    effective_total_dur = warp_map.warped_total_dur
+                    logger.info(f"Adaptive Video Slowdown kích hoạt: {warp_map.to_summary()}")
+
+            if raw_files:
+                prefit_jobs = [
+                    (
+                        raw_files[p],
+                        str(temp_dir / f"fit_{it['seg_id']}_{p}.wav"),
+                        max(0.8, min(max(0.9, it["end"] - it["start"]) + 1.2, ((valid_items[p + 1]["start"] if p + 1 < total_cnt else (it["end"] + 1.5)) + 1.1 - it["start"]))),
+                    )
+                    for p, it in enumerate(valid_items) if p in raw_files
+                ]
+                await batch_fit_audio_segments(prefit_jobs, max_workers=4, min_speed=1.0, max_speed=max_audio_spd)
+
+            # Pha 2: Căn Zero-Collision Playhead + Co giãn an toàn + Chuẩn hóa -14dBFS
+            last_end_ms = 0
+            placements: List[Tuple[int, AudioSegment]] = []
+            for pos, item in enumerate(valid_items):
+                base_dur = max(0.9, item["end"] - item["start"])
+                target_start_ms = int(item["start"] * 1000)
+                actual_start_ms = max(target_start_ms, last_end_ms + 40)
+                drift_ms = max(0, actual_start_ms - target_start_ms)
+
+                if pos + 1 < total_cnt:
+                    next_target_ms = int(valid_items[pos + 1]["start"] * 1000)
+                    gap_sec = max(0.75, (next_target_ms + 1100 - actual_start_ms) / 1000.0)
+                    available_dur = max(0.8, min(base_dur + 1.2, gap_sec))
                 else:
                     available_dur = base_dur + 1.5
+                if drift_ms > 200:
+                    available_dur = max(0.75, available_dur * 0.88)
 
-                text_to_speak = cls.optimize_text_for_pace(text, available_dur)
-                word_count = len(text_to_speak.split())
-                est_sec = word_count / 3.2
+                raw_wav = raw_files.get(pos) or str(temp_dir / f"raw_{item['seg_id']}_{pos}.wav")
+                if trained_model and trained_prompt and pos not in raw_files:
+                    txt_speak = cls.optimize_text_for_pace(item["text"], available_dur)
+                    rate_str = cls._compute_rate_for_pace(txt_speak, available_dur)
+                    await synth_omnivoice_segment(cls, trained_model, trained_prompt, txt_speak, raw_wav, voice, rate_str, pos)
+                    if progress_callback and ((pos + 1) % 3 == 0 or pos + 1 == total_cnt):
+                        progress_callback(pos + 1, total_cnt, 80 + min(8, int(((pos + 1) / total_cnt) * 8)))
 
-                rate_str = "+0%"
-                if est_sec > available_dur * 1.25:
-                    rate_str = "+14%"
-                elif est_sec > available_dur * 1.10:
-                    rate_str = "+10%"
-                elif est_sec > available_dur:
-                    rate_str = "+6%"
+                fit_wav = str(temp_dir / f"fit_{item['seg_id']}_{pos}.wav")
+                if not os.path.exists(fit_wav) or drift_ms > 200:
+                    await asyncio.to_thread(fit_audio_to_duration_sync, raw_wav, fit_wav, available_dur, 1.0, max_audio_spd)
 
-                raw_seg_wav = str(temp_dir / f"raw_{seg_id}.wav")
-                fitted_seg_wav = str(temp_dir / f"fit_{seg_id}.wav")
+                if os.path.exists(fit_wav) and has_audible_waveform(fit_wav):
+                    spoken_seg = await asyncio.to_thread(lambda p=fit_wav: cls.strip_audio_silence(normalize_voice_segment(load_audio_fast(p))))
+                    if pos + 1 < total_cnt:
+                        next_target_ms = int(valid_items[pos + 1]["start"] * 1000)
+                        max_allowed_ms = next_target_ms + 900 - actual_start_ms
+                        min_keep_ms = min(len(spoken_seg), max(950, int(available_dur * 850)))
+                        if max_allowed_ms > min_keep_ms and len(spoken_seg) > max_allowed_ms:
+                            spoken_seg = spoken_seg[:max_allowed_ms].fade_out(40)
+                    placements.append((actual_start_ms, spoken_seg))
+                    last_end_ms = actual_start_ms + len(spoken_seg)
 
-                # Bước 1: Ưu tiên tạo bằng giọng Training nếu đã nạp (tuần tự, timeout 12s chống treo)
-                is_trained_ok = False
-                if trained_model and trained_prompt:
-                    try:
-                        from src.modules.shared.voice import profile_synthesizer
-                        is_trained_ok = await asyncio.wait_for(
-                            profile_synthesizer.synthesize_segment_local(
-                                model=trained_model,
-                                prompt=trained_prompt,
-                                text=text_to_speak,
-                                output_path=raw_seg_wav,
-                                speed=1.0,
-                                num_step=16,
-                                gender="MALE" if "NamMinh" in voice else "FEMALE",
-                            ),
-                            timeout=12.0,
-                        )
-                    except Exception as err:
-                        logger.warning(f"Lỗi giọng training câu {i + 1} ({err}), tự động fallback Edge-TTS")
-                        is_trained_ok = False
-
-                # Bước 2: Fallback 4 cấp sang Edge-TTS nếu không có giọng training hoặc lỗi
-                if not is_trained_ok or not os.path.exists(raw_seg_wav) or os.path.getsize(raw_seg_wav) < 300:
-                    await cls.synthesize_single_segment_tts(
-                        text=text_to_speak, output_path=raw_seg_wav, voice=voice, rate=rate_str
-                    )
-
-                cls.fit_audio_to_duration(
-                    input_audio_path=raw_seg_wav, output_audio_path=fitted_seg_wav, target_duration_sec=available_dur, max_speed=1.35
-                )
-
-                if os.path.exists(fitted_seg_wav):
-                    spoken_seg = cls.strip_audio_silence(AudioSegment.from_file(fitted_seg_wav))
-
-                    # CẮT ĐUÔI AN TOÀN TUYỆT ĐỐI (ZERO OVERLAP GUARANTEE):
-                    if i + 1 < len(segments):
-                        next_target_start_ms = int(float(segments[i + 1]["start"]) * 1000)
-                        max_window_ms = next_target_start_ms - actual_start_ms - 50
-                        if max_window_ms > 350 and len(spoken_seg) > max_window_ms:
-                            spoken_seg = spoken_seg[:max_window_ms].fade_out(40)
-                        elif max_window_ms <= 350 and len(spoken_seg) > max(300, max_window_ms + 80):
-                            spoken_seg = spoken_seg[:max(300, max_window_ms + 80)].fade_out(40)
-
-                    actual_end_ms = actual_start_ms + len(spoken_seg)
-                    if actual_end_ms > len(master_track):
-                        master_track += AudioSegment.silent(duration=(actual_end_ms - len(master_track) + 1000), frame_rate=24000)
-
-                    master_track = master_track.overlay(spoken_seg, position=actual_start_ms)
-                    last_end_ms = actual_end_ms
-
-                # Dọn dẹp RAM / CUDA VRAM định kỳ mỗi 10 câu
-                if (i + 1) % 10 == 0:
-                    import gc
-                    gc.collect()
-                    try:
-                        import torch
-                        if torch.cuda.is_available():
-                            torch.cuda.empty_cache()
-                    except Exception:
-                        pass
-
-                await asyncio.sleep(0.12)
+            if progress_callback:
+                progress_callback(total_cnt, total_cnt, 89)
+            await asyncio.to_thread(assemble_master_track_numpy, placements, int(effective_total_dur * 1000), output_track_path)
 
             if trained_prompt and voice_profile_id:
                 try:
@@ -277,13 +259,7 @@ class DubbingAudioAligner:
                     await VoiceMongoRepository().increment_profile_usage(str(voice_profile_id))
                 except Exception:
                     pass
-
-            Path(output_track_path).parent.mkdir(parents=True, exist_ok=True)
-            master_track.export(output_track_path, format="wav")
-            return output_track_path
-
+            return output_track_path, warp_map
         finally:
-            import shutil
-            import gc
             shutil.rmtree(temp_dir, ignore_errors=True)
             gc.collect()

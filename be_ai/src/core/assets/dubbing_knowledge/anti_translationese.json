@@ -1,0 +1,42 @@
+{
+  "auto_replacements": [
+    {"pattern": "\\bở tại nơi này\\b", "replacement": "tại đây"},
+    {"pattern": "\\bngay tại thời điểm này\\b", "replacement": "lúc này"},
+    {"pattern": "\\btại thời điểm hiện tại\\b", "replacement": "bây giờ"},
+    {"pattern": "\\btiêu thụ quả cay\\b", "replacement": "ăn quả"},
+    {"pattern": "\\btiêu thụ quả\\b", "replacement": "ăn quả"},
+    {"pattern": "\\btiêu thụ thực phẩm\\b", "replacement": "ăn uống"},
+    {"pattern": "\\btiêu thụ\\b", "replacement": "ăn"},
+    {"pattern": "\\bchủ động tiến hành\\b", "replacement": "tự làm"},
+    {"pattern": "\\bthực hiện hành vi\\b", "replacement": "làm"},
+    {"pattern": "\\bkhông thể tin nổi rằng\\b", "replacement": "không ngờ"},
+    {"pattern": "\\btôi cảm thấy rất\\b", "replacement": "tôi thấy rất"},
+    {"pattern": "\\bvô cùng kinh ngạc\\b", "replacement": "sốc nặng"},
+    {"pattern": "\\bông lớn|ông trùm|sếp lớn|big boss\\b", "replacement": "đại ca"},
+    {"pattern": "\\bngười cưỡng hiếp\\b", "replacement": "kẻ xấu"},
+    {"pattern": "\\bkẻ cưỡng hiếp\\b", "replacement": "kẻ xấu"},
+    {"pattern": "\\bcưỡng hiếp\\b", "replacement": "hãm hại"},
+    {"pattern": "\\bxử dụng\\b", "replacement": "sử dụng"},
+    {"pattern": "\\bmột con tia\\b", "replacement": "một tia"},
+    {"pattern": "\\bnghỉ ngơi đầu tiên\\b", "replacement": "nghỉ ngơi trước đã"},
+    {"pattern": "\\bground floor\\b", "replacement": "tầng hầm"},
+    {"pattern": "\\bprojection\\b", "replacement": "ảo ảnh"},
+    {"pattern": "\\bunlock new skill\\b", "replacement": "mở khóa kỹ năng mới"},
+    {"pattern": "\\bbound trap detector\\b", "replacement": "máy dò bẫy rập"},
+    {"pattern": "\\bngười loại người\\b", "replacement": "loài người"},
+    {"pattern": "\\bngười đàn ông với vết rách\\b", "replacement": "gã miệng rách"},
+    {"pattern": "\\bcái gì có thể thật như vậy\\b", "replacement": "sao có thể thật đến thế"},
+    {"pattern": "\\btôi cảm thấy không ổn\\b", "replacement": "tôi thấy không ổn"},
+    {"pattern": "\\bjust now\\b", "replacement": "vừa nãy"},
+    {"pattern": "\\beverything\\b", "replacement": "mọi thứ"},
+    {"pattern": "\\bchump\\b", "replacement": "ông bạn"}
+  ],
+  "critic_flags": [
+    {"code": "CALQUE_KIND", "regex": "\\b(loại chuyện này|loại người này|những việc như thế này)\\b", "hint": "Tránh 'loại chuyện này/loại người này' (văn dịch máy). Sửa thành 'chuyện này' hoặc 'hạng người này'."},
+    {"code": "CALQUE_PASSIVE", "regex": "\\bbị\\s+[^\\.,!?]{1,25}\\s+bởi\\b", "hint": "Tránh cấu trúc 'bị ... bởi ...' dịch từ tiếng Anh/Trung. Chuyển sang câu chủ động tiếng Việt."},
+    {"code": "STIFF_PRONOUN", "regex": "\\btôi\\s+[^\\.,!?]{0,20}\\bbạn\\b", "hint": "Kiểm tra lại cặp xưng hô 'tôi - bạn': hội thoại phim/đời thường hiếm khi xưng 'tôi - bạn', hãy đổi sang đúng vai vế trong SceneBible."},
+    {"code": "EXCESS_HAN_VIET", "regex": "\\b(y viện|hiện kim|khẩu phần|nữ nhân này|nam nhân này)\\b", "hint": "Thay từ Hán Việt cứng bằng thuần Việt tương ứng (bệnh viện, tiền mặt, cô gái này/anh chàng này) trừ phim cổ trang."},
+    {"code": "PROMPT_FILLER", "regex": "^(thực ra thì mà nói|bởi vì là|nói tóm lại là|này nhé)\\s+", "hint": "Cắt từ đệm thừa đầu câu để câu thoại gãy gọn, đúng nhịp."},
+    {"code": "SENSITIVE_OR_BAD_TRANSLATION", "regex": "\\b(cưỡng hiếp|xử dụng|một con tia|nghỉ ngơi đầu tiên)\\b", "hint": "Thay từ dịch thô hoặc từ nhạy cảm sang tiếng Việt tự nhiên và an toàn nền tảng."}
+  ]
+}

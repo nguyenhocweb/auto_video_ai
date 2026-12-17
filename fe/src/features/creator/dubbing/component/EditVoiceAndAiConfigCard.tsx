@@ -11,6 +11,8 @@ import {
 import { VoiceSource } from "../type/dubbing.type";
 import { useDubbingProfiles } from "../hook/useDubbingProfiles";
 import { LocalBrainStatusCard } from "@/src/features/creator/video/component/LocalBrainStatusCard";
+import { AdaptiveVideoSpeedToggle } from "./AdaptiveVideoSpeedToggle";
+import { OriginalAudioDuckingControl } from "./OriginalAudioDuckingControl";
 
 interface EditVoiceAndAiConfigCardProps {
   showVoiceSection: boolean;
@@ -31,6 +33,16 @@ interface EditVoiceAndAiConfigCardProps {
   onChangeStylePreset: (s: string) => void;
   translationMode: string;
   onChangeTranslationMode: (m: string) => void;
+  adaptiveVideoSpeed: boolean;
+  onChangeAdaptiveVideoSpeed: (b: boolean) => void;
+  minVideoSpeed: number;
+  onChangeMinVideoSpeed: (s: number) => void;
+  keepOrigAudio: boolean;
+  onChangeKeepOrigAudio: (b: boolean) => void;
+  origAudioVolume: number;
+  onChangeOrigAudioVolume: (v: number) => void;
+  origAudioDuckVolume: number;
+  onChangeOrigAudioDuckVolume: (v: number) => void;
 }
 
 const PRESET_VOICES = [
@@ -57,6 +69,16 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
   onChangeStylePreset,
   translationMode,
   onChangeTranslationMode,
+  adaptiveVideoSpeed,
+  onChangeAdaptiveVideoSpeed,
+  minVideoSpeed,
+  onChangeMinVideoSpeed,
+  keepOrigAudio,
+  onChangeKeepOrigAudio,
+  origAudioVolume,
+  onChangeOrigAudioVolume,
+  origAudioDuckVolume,
+  onChangeOrigAudioDuckVolume,
 }) => {
   const { data: userProfiles } = useDubbingProfiles();
   const profileList = Array.isArray(userProfiles) ? userProfiles : [];
@@ -153,6 +175,20 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
               );
             })}
           </div>
+          <OriginalAudioDuckingControl
+            keepOrigAudio={keepOrigAudio}
+            onChangeKeepOrigAudio={onChangeKeepOrigAudio}
+            origAudioVolume={origAudioVolume}
+            onChangeOrigAudioVolume={onChangeOrigAudioVolume}
+            origAudioDuckVolume={origAudioDuckVolume}
+            onChangeOrigAudioDuckVolume={onChangeOrigAudioDuckVolume}
+          />
+          <AdaptiveVideoSpeedToggle
+            enabled={adaptiveVideoSpeed}
+            onChangeEnabled={onChangeAdaptiveVideoSpeed}
+            minVideoSpeed={minVideoSpeed}
+            onChangeMinVideoSpeed={onChangeMinVideoSpeed}
+          />
         </div>
       )}
 

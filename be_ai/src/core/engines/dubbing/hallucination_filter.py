@@ -9,9 +9,10 @@ logger = logging.getLogger("hallucination_filter")
 _EXPLICIT_METADATA = re.compile(
     r"(?:"
     r"谢谢收看|感谢收看|感谢观看|谢谢观看|欢迎收看|欢迎观看|敬请期待|下集更精彩|下集预告|"
-    r"关注我|请关注|求关注|点赞|请订阅|点赞关注|投币|收藏|转发|"
-    r"字幕制作|字幕由|本字幕|字幕组|中文字幕|英文字幕|压制|听译|"
-    r"微信|公众号|抖音|快手|B站|bilibili|优酷|爱奇艺|腾讯视频|"
+    r"下期视频|下期再见|下期见|看下集|下集继续|关注不迷路|点击.{0,6}关注|关注看|"
+    r"关注我|请关注|求关注|点赞|点个赞|请订阅|点赞关注|投币|收藏|转发|"
+    r"字幕制作|字幕由|本字幕|字幕组|中文字幕|英文字幕|压制|听译|纯音乐|\bBGM\b|"
+    r"微信|公众号|抖音号|抖音|快手|B站|bilibili|优酷|爱奇艺|腾讯视频|"
     r"完结|未完待续|下一集|阿西吧"
     r")",
     re.IGNORECASE,
@@ -33,6 +34,15 @@ _MUSIC_HALLUCINATIONS = re.compile(
 _PUNCTUATION_OR_GARBAGE = re.compile(
     r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$"
 )
+
+
+def is_cta_or_metadata_noise(text: str) -> bool:
+    """Phát hiện câu rác kêu gọi follow/like/nhạc nền/ID kênh Douyin để bỏ qua trước khi dịch."""
+    clean_txt = (text or "").strip()
+    if not clean_txt or _PUNCTUATION_OR_GARBAGE.fullmatch(clean_txt):
+        return True
+    stripped = re.sub(r"[\s，。！？、；：“”‘’（）~～\•\*\_]+", "", clean_txt)
+    return (not stripped) or bool(_EXPLICIT_METADATA.search(stripped))
 
 
 def _is_repeated_text(text: str) -> bool:

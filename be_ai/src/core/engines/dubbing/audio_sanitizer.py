@@ -1,7 +1,11 @@
+import re
 import subprocess
 import logging
 from pathlib import Path
 from typing import Optional, Tuple
+
+from src.core.engines.dubbing.english_leak_guard import sanitize_english_artifacts_fast
+from src.core.utils.text_sanitizer import clean_subtitle_text
 
 logger = logging.getLogger("audio_sanitizer")
 
@@ -99,4 +103,48 @@ class AudioSanitizerEngine:
             pass
 
         return False, 0.0
+
+
+_TTS_PACE_REPLACEMENTS = [
+    (r"\bở tại nơi này\b", "tại đây"), (r"\bngay tại thời điểm này\b", "lúc này"),
+    (r"\btại thời điểm hiện tại\b", "bây giờ"), (r"\bchẳng phải là .*? hay sao\b", "chẳng phải sao"),
+    (r"\bchính là vì lý do\b", "bởi vì"), (r"\bthực sự là rất\b", "rất"),
+    (r"\bhoàn toàn không có\b", "không có"), (r"\bkhông thể nào mà\b", "không thể"),
+    (r"\bcho dù là như thế nào\b", "dù thế nào"), (r"\bkhông cần(?: phải)? lo lắng\b", "đừng lo"),
+    (r"\bđợi cho đến khi\b", "chờ khi"), (r"\bsau khi chúng ăn chúng ta\b", "khi chúng ăn"),
+    (r"\bnăng lượng và (?:sức mạnh|năng lượng)\b", "sức mạnh"), (r"\bthay đổi thành hình dạng\b", "biến thành"),
+    (r"\btrở thành con người\b", "thành người"), (r"\bchúng ta đã không ăn\b", "ta chưa ăn"),
+    (r"\btiêu thụ quả cay\b", "ăn quả"), (r"\btiêu thụ\b", "ăn"), (r"\btôi cũng không hiểu\b", "tôi không hiểu"),
+    (r"\bnhất định phải\b", "phải"), (r"^(thực ra thì|thế nhưng mà|bởi vì là|nói tóm lại là)\s+", ""),
+]
+
+
+def clean_text_for_tts(text: str) -> str:
+    """Làm sạch văn bản đầu vào cho TTS, dọn sót tiếng Anh và ký tự lạ gây drop audio."""
+    if not text:
+        return ""
+    clean = sanitize_english_artifacts_fast(clean_subtitle_text(text))
+    clean = re.sub(r"[\u4e00-\u9fff]+", "", clean)
+    num_map = {"0": "không", "1": "một", "2": "hai", "3": "ba", "4": "bốn", "5": "năm", "6": "sáu", "7": "bảy", "8": "tám", "9": "chín", "10": "mười"}
+    clean = re.sub(r"\b(\d{1,2})\b", lambda m: num_map.get(m.group(1), m.group(1)), clean)
+    for pat, repl in [(r"\bJS\b", "cương thi"), (r"\bWeChat\b", "tin nhắn"), (r"\bDouyin\b", "mạng xã hội"), (r"\bvcl\b", "quá"), (r"\bvãi\b", "thật sự")]:
+        clean = re.sub(pat, repl, clean, flags=re.IGNORECASE)
+    clean = re.sub(r"([A-Za-zÀ-ỹ\s]{3,20}),\s*\1", r"\1", clean)
+    clean = re.sub(r"[^\w\s\.,!\?\'\"\-\–]", " ", clean, flags=re.UNICODE)
+    clean = re.sub(r"[\,\;\:\-\–\~]+$", ".", clean).strip()
+    clean = re.sub(r"\s+", " ", clean).strip()
+    return f"{clean}..." if clean and len(re.sub(r"[^\w]", "", clean)) <= 2 else clean
+
+
+def optimize_text_for_pace(text: str, available_dur_sec: float) -> str:
+    """Tối ưu câu thoại súc tích chuẩn điện ảnh khớp với thời lượng phát âm (~3.5 từ/giây)."""
+    if not text or available_dur_sec <= 0:
+        return text
+    if len(text.split()) <= max(3, int(available_dur_sec * 3.5)):
+        return text
+    condensed = text
+    for pattern, repl in _TTS_PACE_REPLACEMENTS:
+        condensed = re.sub(pattern, repl, condensed, flags=re.IGNORECASE).strip()
+    return re.sub(r"\s+", " ", condensed).strip()
+
 

@@ -1,3 +1,4 @@
+import asyncio
 import os
 import shutil
 import urllib.request
@@ -8,6 +9,7 @@ from src.core.config import settings
 from src.modules.shared.ws.notification_ws import notify_user
 from src.modules.shared.cloudinary.service import FastCloudinaryService
 from src.core.engines.dubbing.video_mixer import DubbingVideoMixer
+from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
 from src.modules.creator.bgm.service import BgmService
 from src.modules.creator.dubbing.dubbing_notifier import DubbingNotifier
 
@@ -63,16 +65,18 @@ class DubbingReupHelper:
             user_id=user_id, mood=req_mood, preferred_id=preferred_bgm_id
         )
 
-        # 2. Thực thi biến đổi video bằng FFmpeg (Zoom 1.04x, Crop, Color shift, BGM mix, Strip metadata)
+        # 2. Thực thi biến đổi video bằng FFmpeg qua GPU lease (Zoom 1.04x, Crop, Color shift, BGM mix, Strip metadata)
         transformed_output = str(settings.DUBBING_OUTPUT_DIR / f"final_{job_id}.mp4")
-        DubbingVideoMixer.transform_reup_video(
-            video_path=local_video,
-            output_path=transformed_output,
-            bgm_path=bgm_local_path,
-            bgm_volume=float(payload_data.get("bgm_volume", 0.90)),
-            orig_audio_volume=float(payload_data.get("orig_audio_volume", 0.15)),
-            zoom_factor=1.04,
-        )
+        async with VRAMLeaseManager.lease(f"reup_nvenc:{job_id}", release_before=True, release_after=False):
+            await asyncio.to_thread(
+                DubbingVideoMixer.transform_reup_video,
+                video_path=local_video,
+                output_path=transformed_output,
+                bgm_path=bgm_local_path,
+                bgm_volume=float(payload_data.get("bgm_volume", 0.90)),
+                orig_audio_volume=float(payload_data.get("orig_audio_volume", 0.15)),
+                zoom_factor=1.04,
+            )
 
         # 3. Tải video thành phẩm lên Cloudinary CDN
         await repo.update_progress(

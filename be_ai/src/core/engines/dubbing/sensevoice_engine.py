@@ -169,3 +169,10 @@ class SenseVoiceEngine:
             logger.warning(f"Lỗi khi chạy SenseVoice inference: {ex}. Chuyển sang Faster-Whisper...")
             return None
 
+    @classmethod
+    def release_model(cls) -> None:
+        """Giải phóng instance SenseVoice khỏi VRAM/RAM khi kết thúc pha ASR."""
+        if cls._model is not None:
+            cls._model = None
+            logger.info("Đã giải phóng model SenseVoice-Small khỏi bộ nhớ.")
+

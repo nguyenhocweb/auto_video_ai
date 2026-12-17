@@ -1,18 +1,18 @@
-import os
-import uuid
 import shutil
 import asyncio
 import logging
-import urllib.request
-from pathlib import Path
-from typing import Dict, Any, List, Optional, Tuple
+import uuid
+from typing import Dict, Any, Optional
 
 from src.core.config import settings
-from src.core.engines.dubbing.transcriber import DubbingTranscriber
 from src.core.engines.dubbing.translator import DubbingTranslator
-from src.core.engines.dubbing.audio_aligner import DubbingAudioAligner
-from src.core.engines.dubbing.video_mixer import DubbingVideoMixer
 from src.core.engines.dubbing.subtitle_remover import SubtitleRemover
+from src.modules.creator.dubbing.dubbing_media_fetcher import cleanup_dubbing_local_outputs
+from src.modules.creator.dubbing.dubbing_render_helper import (
+    ensure_local_media_file,
+    execute_render_pipeline,
+    resolve_source_for_transcribe,
+)
 from src.modules.creator.dubbing.schemas import (
     DubbingTranscribeRequest,
     DubbingTranscribeResponse,
@@ -38,22 +38,6 @@ class DubbingService:
         self.repo = repo or DubbingMongoRepository()
         settings.DUBBING_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    @staticmethod
-    def _ensure_local_media(url_or_path: str, temp_dir: Path) -> str:
-        """Đảm bảo media nằm trên ổ đĩa local. Nếu là URL thì tải về temp_dir."""
-        if os.path.exists(url_or_path):
-            return url_or_path
-
-        temp_name = f"download_{uuid.uuid4().hex[:8]}.mp4"
-        local_path = str(temp_dir / temp_name)
-        req = urllib.request.Request(
-            url_or_path,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-        )
-        with urllib.request.urlopen(req, timeout=60) as resp, open(local_path, "wb") as out:
-            shutil.copyfileobj(resp, out)
-        return local_path
-
     async def enqueue_auto_dubbing_from_url(
         self, payload: AutoDubbingFromUrlRequest, user_id: str
     ) -> DubbingJobResponse:
@@ -64,13 +48,24 @@ class DubbingService:
             "user_id": user_id,
             "video_url": payload.url,
             "source_url": payload.url,
-            "title": "Đang phân tích link...",
+            "title": payload.title or "Đang phân tích link...",
             "mode": payload.mode,
             "voice_source": payload.voice_source,
             "voice_preset": payload.voice_preset,
             "voice_profile_id": payload.voice_profile_id,
             "voice_name": payload.voice_name,
             "remove_subtitles": payload.remove_subtitles,
+            "bgm_volume": payload.bgm_volume,
+            "voice_volume": payload.voice_volume,
+            "bgm_ids": list(payload.bgm_ids or []),
+            "bgm_loop": bool(payload.bgm_loop),
+            "adaptive_video_speed": bool(payload.adaptive_video_speed),
+            "min_video_speed": float(payload.min_video_speed),
+            "keep_orig_audio": bool(payload.keep_orig_audio),
+            "orig_audio_volume": float(payload.orig_audio_volume),
+            "orig_audio_duck_volume": float(payload.orig_audio_duck_volume),
+            "style_preset": payload.style_preset,
+            "translation_mode": payload.translation_mode,
             "status": "pending",
             "progress_step": "Đang chờ vào hàng đợi...",
             "progress_percent": 0,
@@ -80,8 +75,20 @@ class DubbingService:
         return DubbingJobResponse(**job)
 
     async def delete_job(self, job_id: str, user_id: str) -> bool:
-        """Xóa tác vụ thuộc quyền sở hữu của người dùng."""
-        return await self.repo.delete_job(job_id, user_id)
+        """Xóa tác vụ thuộc quyền sở hữu của người dùng kèm Cloudinary & file cục bộ."""
+        job = await self.repo.get_job_by_id(job_id, user_id)
+        if not job:
+            return False
+        deleted = await self.repo.delete_job(job_id, user_id)
+        if deleted:
+            pub_id = job.get("cloudinary_public_id")
+            if pub_id:
+                try:
+                    await FastCloudinaryService.delete_asset(str(pub_id), resource_type="video")
+                except Exception as exc:
+                    logger.warning(f"Không thể xóa Cloudinary asset ({pub_id}): {exc}")
+            cleanup_dubbing_local_outputs(job_id, settings.DUBBING_OUTPUT_DIR)
+        return deleted
 
     async def retry_job(self, job_id: str, user_id: str) -> Optional[DubbingJobResponse]:
         """Thử lại tác vụ vietsub / dubbing theo job_id."""
@@ -92,11 +99,15 @@ class DubbingService:
         return DubbingJobResponse(**job) if job else None
 
     async def transcribe_video(self, payload: DubbingTranscribeRequest) -> DubbingTranscribeResponse:
-        """Nhận diện lời thoại video gốc bằng Faster-Whisper."""
+        """Nhận diện lời thoại video gốc bằng Faster-Whisper (hỗ trợ cả link Douyin & MP4)."""
+        from src.core.engines.dubbing.transcriber import DubbingTranscriber
+
         temp_dir = settings.TEMP_DIR / f"transcribe_{uuid.uuid4().hex[:8]}"
         temp_dir.mkdir(parents=True, exist_ok=True)
         try:
-            local_video = await asyncio.to_thread(self._ensure_local_media, payload.video_url, temp_dir)
+            local_video, vid_title, vid_cover, resolved_url = await resolve_source_for_transcribe(
+                payload.video_url, temp_dir
+            )
             segments_raw = await asyncio.to_thread(
                 DubbingTranscriber.transcribe,
                 media_path=local_video,
@@ -106,7 +117,10 @@ class DubbingService:
             segments = [SubtitleSegmentSchema(**seg) for seg in segments_raw]
             total_duration = segments[-1].end if segments else 0.0
             return DubbingTranscribeResponse(
-                video_url=payload.video_url,
+                video_url=resolved_url or payload.video_url,
+                resolved_video_url=resolved_url,
+                title=vid_title,
+                cover_url=vid_cover,
                 total_segments=len(segments),
                 duration_total=total_duration,
                 segments=segments,
@@ -115,17 +129,35 @@ class DubbingService:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
     async def translate_segments(self, payload: DubbingTranslateRequest) -> DubbingTranslateResponse:
-        """Dịch nội dung các đoạn phụ đề sang tiếng Việt."""
+        """Dịch nội dung các đoạn phụ đề sang tiếng Việt (mặc định Đầu não AI Local 0 API Key)."""
+        from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
+
         raw_list = [s.model_dump() for s in payload.segments]
-        keys_repo = GeminiKeysMongoRepository()
-        active_keys = await keys_repo.get_active_keys()
-        updated_raw = await asyncio.to_thread(
-            DubbingTranslator.translate_segments,
-            segments=raw_list,
-            source_lang=payload.source_lang,
-            target_lang=payload.target_lang,
-            gemini_keys=active_keys,
-        )
+        eff_mode = (payload.translation_mode or getattr(settings, "AI_TRANSLATION_MODE", "local_agent")).strip().lower()
+
+        if eff_mode == "cloud_pool":
+            active_keys = await GeminiKeysMongoRepository().get_active_keys()
+            updated_raw = await asyncio.to_thread(
+                DubbingTranslator.translate_segments,
+                segments=raw_list,
+                source_lang=payload.source_lang,
+                target_lang=payload.target_lang,
+                gemini_keys=active_keys,
+                translation_mode="cloud_pool",
+                video_title=payload.video_title,
+            )
+            return DubbingTranslateResponse(segments=[SubtitleSegmentSchema(**s) for s in updated_raw])
+
+        async with VRAMLeaseManager.lease("local_brain_api", release_before=True, release_after=True):
+            updated_raw = await asyncio.to_thread(
+                DubbingTranslator.translate_segments,
+                segments=raw_list,
+                source_lang=payload.source_lang,
+                target_lang=payload.target_lang,
+                translation_mode="local_agent",
+                style_preset=payload.style_preset,
+                video_title=payload.video_title,
+            )
         return DubbingTranslateResponse(segments=[SubtitleSegmentSchema(**s) for s in updated_raw])
 
     async def clean_video_subtitles(self, payload: DubbingCleanVideoRequest, user_id: str) -> DubbingJobResponse:
@@ -139,7 +171,7 @@ class DubbingService:
         temp_dir = settings.TEMP_DIR / f"clean_{job_id}"
         temp_dir.mkdir(parents=True, exist_ok=True)
         try:
-            local_video = await asyncio.to_thread(self._ensure_local_media, payload.video_url, temp_dir)
+            local_video = await asyncio.to_thread(ensure_local_media_file, payload.video_url, temp_dir)
             output_cleaned = str(settings.DUBBING_OUTPUT_DIR / f"cleaned_{job_id}.mp4")
             await asyncio.to_thread(
                 SubtitleRemover.clean_video,
@@ -155,97 +187,52 @@ class DubbingService:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
     async def render_dubbing_job(self, payload: DubbingRenderRequest, user_id: str) -> DubbingJobResponse:
-        """Thực hiện render hoàn chỉnh theo 3 chế độ (vietsub, dubbing, both)."""
+        """Thực hiện render hoàn chỉnh theo 3 chế độ (vietsub, dubbing, both) kèm BGM playlist & Cloudinary."""
         job = await self.repo.create_job({
             "user_id": user_id,
             "video_url": payload.video_url,
+            "source_url": payload.video_url,
+            "title": payload.title or "Video Edit Vietsub & Thuyết Minh",
+            "cover_url": payload.cover_url,
             "mode": payload.mode,
             "voice_source": payload.voice_source,
             "voice_preset": payload.voice_preset,
             "voice_profile_id": payload.voice_profile_id,
+            "remove_subtitles": payload.remove_subtitles,
+            "bgm_volume": payload.bgm_volume,
+            "voice_volume": payload.voice_volume,
+            "bgm_ids": list(payload.bgm_ids or []),
+            "bgm_loop": bool(payload.bgm_loop),
+            "adaptive_video_speed": bool(payload.adaptive_video_speed),
+            "min_video_speed": float(payload.min_video_speed),
+            "keep_orig_audio": bool(payload.keep_orig_audio),
+            "orig_audio_volume": float(payload.orig_audio_volume),
+            "orig_audio_duck_volume": float(payload.orig_audio_duck_volume),
             "segments": [s.model_dump() for s in payload.segments],
         })
         job_id = job["id"]
         try:
-            res_video_url, srt_url, ass_url = await self._process_render_pipeline(job_id, payload)
+            res_video_url, c_url, c_pub_id, bgm_names, srt_url, ass_url, warp_meta = await execute_render_pipeline(job_id, payload)
+            w_dur = warp_meta.get("warped_duration_sec") if warp_meta else None
+            w_spd = warp_meta.get("avg_video_speed") if warp_meta else None
             await self.repo.update_progress(
-                job_id=job_id, status="completed", progress_step="Hoàn thành", progress_percent=100, output_video_url=res_video_url, subtitle_srt_url=srt_url, subtitle_ass_url=ass_url
+                job_id=job_id, status="completed", progress_step="Hoàn thành", progress_percent=100,
+                output_video_url=res_video_url, cloudinary_url=c_url, cloudinary_public_id=c_pub_id,
+                bgm_names=bgm_names, subtitle_srt_url=srt_url, subtitle_ass_url=ass_url,
+                warped_duration_sec=w_dur, avg_video_speed=w_spd,
             )
             return DubbingJobResponse(
-                id=job_id, user_id=user_id, mode=payload.mode, status="completed", output_video_url=res_video_url, subtitle_srt_url=srt_url, subtitle_ass_url=ass_url, created_at=job.get("created_at", "")
+                id=job_id, user_id=user_id, title=job.get("title"), cover_url=job.get("cover_url"),
+                mode=payload.mode, status="completed", output_video_url=res_video_url, cloudinary_url=c_url,
+                cloudinary_public_id=c_pub_id, bgm_ids=list(payload.bgm_ids or []), bgm_loop=payload.bgm_loop,
+                bgm_names=bgm_names, adaptive_video_speed=bool(payload.adaptive_video_speed),
+                min_video_speed=float(payload.min_video_speed), warped_duration_sec=w_dur, avg_video_speed=w_spd,
+                keep_orig_audio=bool(payload.keep_orig_audio), orig_audio_volume=float(payload.orig_audio_volume),
+                orig_audio_duck_volume=float(payload.orig_audio_duck_volume),
+                subtitle_srt_url=srt_url, subtitle_ass_url=ass_url,
+                created_at=job.get("created_at", ""),
             )
         except Exception as exc:
             err_msg = str(exc)
             await self.repo.update_progress(job_id=job_id, status="failed", progress_step=f"Lỗi: {err_msg}", progress_percent=0, error_message=err_msg)
             return DubbingJobResponse(id=job_id, user_id=user_id, mode=payload.mode, status="failed", error_message=err_msg, created_at=job.get("created_at", ""))
-
-    async def _process_render_pipeline(
-        self, job_id: str, payload: DubbingRenderRequest
-    ) -> Tuple[str, str, str]:
-        """Pipeline con thực hiện chi tiết các bước xuất file phụ đề, lồng tiếng và mix video."""
-        temp_dir = settings.TEMP_DIR / f"render_{job_id}"
-        temp_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            local_video = await asyncio.to_thread(self._ensure_local_media, payload.video_url, temp_dir)
-            segments_data = [s.model_dump() for s in payload.segments]
-            source_video_for_mix = local_video
-            ymin_r, ymax_r, opt_margin_v = await asyncio.to_thread(
-                SubtitleRemover.detect_subtitle_region, local_video, segments_data
-            )
-            if payload.remove_subtitles:
-                cleaned_video_path = str(temp_dir / f"cleaned_{job_id}.mp4")
-                await asyncio.to_thread(
-                    SubtitleRemover.clean_video,
-                    input_video_path=local_video,
-                    output_video_path=cleaned_video_path,
-                    segments=segments_data,
-                    ymin_ratio=ymin_r,
-                    ymax_ratio=ymax_r,
-                )
-                source_video_for_mix = cleaned_video_path
-
-            srt_path = str(settings.DUBBING_OUTPUT_DIR / f"sub_{job_id}.srt")
-            ass_path = str(settings.DUBBING_OUTPUT_DIR / f"sub_{job_id}.ass")
-            DubbingTranslator.export_srt(segments_data, srt_path, use_translated=True)
-            sub_font_size = int(getattr(payload, "font_size", 31) or 31)
-            DubbingTranslator.export_ass(
-                segments_data, ass_path, font_size=sub_font_size, use_translated=True, margin_v=opt_margin_v
-            )
-
-            dubbed_audio_path = None
-            if payload.mode in ["dubbing", "both"]:
-                total_dur = segments_data[-1]["end"] if segments_data else 30.0
-                dubbed_audio_path = str(temp_dir / f"dubbed_{job_id}.wav")
-                await DubbingAudioAligner.build_dubbing_track(
-                    segments=segments_data,
-                    total_duration_sec=total_dur,
-                    output_track_path=dubbed_audio_path,
-                    voice=payload.voice_preset,
-                    voice_profile_id=payload.voice_profile_id if payload.voice_source == "profile" else None,
-                )
-
-            rendered_video_path = str(settings.DUBBING_OUTPUT_DIR / f"rendered_{job_id}.mp4")
-            await asyncio.to_thread(
-                DubbingVideoMixer.mix_video,
-                video_path=source_video_for_mix,
-                output_path=rendered_video_path,
-                mode=payload.mode,
-                subtitle_path=ass_path,
-                dubbed_audio_path=dubbed_audio_path,
-                bgm_volume=payload.bgm_volume,
-                voice_volume=payload.voice_volume,
-            )
-
-            video_url = f"/api/v1/creator/dubbing/download/rendered_{job_id}.mp4"
-            try:
-                c_res = await FastCloudinaryService.upload_large_file(
-                    rendered_video_path, filename=f"dubbed_{job_id}.mp4", folder="video_ai/dubbed_videos", resource_type="video"
-                )
-                if c_res and c_res.get("secure_url"):
-                    video_url = c_res["secure_url"]
-            except Exception as c_exc:
-                logger.warning(f"Upload Cloudinary video thất bại: {c_exc}")
-
-            return video_url, f"/api/v1/creator/dubbing/download/sub_{job_id}.srt", f"/api/v1/creator/dubbing/download/sub_{job_id}.ass"
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)

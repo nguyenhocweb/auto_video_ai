@@ -63,6 +63,41 @@ class ContentTranslator:
         return text
 
     @classmethod
+    async def _translate_via_local_llm(cls, texts: List[str]) -> Optional[List[str]]:
+        """Thử dịch tiêu đề/caption qua Đầu não Local LLM (0 API Key) nếu đang bật."""
+        from src.core.config import settings
+
+        if getattr(settings, "AI_TRANSLATION_MODE", "local_agent") != "local_agent":
+            return None
+        try:
+            from src.core.engines.dubbing.local_llm_client import LocalLLMClient
+            from src.core.utils.text_sanitizer import clean_subtitle_text, is_ai_boilerplate
+
+            prompt = (
+                "Dịch từng dòng tiêu đề/mô tả video Trung sang tiếng Việt ngắn gọn, tự nhiên. "
+                "Trả về duy nhất JSON: {\"items\": [\"...\"]}.\nInput: "
+                + str(texts)
+            )
+            res = await asyncio.to_thread(
+                LocalLLMClient.chat_json,
+                "Bạn là biên tập viên dịch tiêu đề video ngắn Trung -> Việt.",
+                prompt,
+                timeout=12.0,
+                max_tokens=400,
+            )
+            items = res.get("items") if isinstance(res, dict) else res
+            if not isinstance(items, list):
+                return None
+            out: List[str] = []
+            for item in items:
+                clean = clean_subtitle_text(str(item or ""))
+                out.append(clean if clean and not is_ai_boilerplate(clean) and not re.search(r"[\u4e00-\u9fff]", clean) else "")
+            return out
+        except Exception as loc_err:
+            logger.debug(f"Local LLM title fallback skipped: {loc_err}")
+            return None
+
+    @classmethod
     async def translate_text(cls, text: str) -> str:
         """Dịch một đoạn văn bản ngắn tiếng Trung sang tiếng Việt."""
         if not text or not str(text).strip():
@@ -72,6 +107,10 @@ class ContentTranslator:
         cleaned = re.sub(r"@\S+", "", cleaned).strip()
         if not cleaned:
             return ""
+
+        local_res = await cls._translate_via_local_llm([cleaned])
+        if local_res and local_res[0]:
+            return local_res[0]
 
         groq_keys, gemini_keys = await cls._get_active_keys()
         if groq_keys or gemini_keys:
@@ -113,22 +152,38 @@ class ContentTranslator:
         hashtags = re.findall(r"#\S+", raw_caption)
         caption_text = re.sub(r"#\S+", "", raw_caption).strip()
 
-        groq_keys, gemini_keys = await cls._get_active_keys()
-
         trans_title = ""
         trans_caption_text = ""
 
-        # Ưu tiên dịch batch bằng LLM
-        if groq_keys or gemini_keys:
+        # Ưu tiên 1: Đầu não AI Local (0 API Key)
+        texts_to_translate: List[str] = []
+        if raw_title:
+            texts_to_translate.append(raw_title)
+        if caption_text and caption_text != raw_title:
+            texts_to_translate.append(caption_text)
+
+        if texts_to_translate:
+            local_results = await cls._translate_via_local_llm(texts_to_translate)
+            if local_results:
+                idx = 0
+                if raw_title and idx < len(local_results) and local_results[idx]:
+                    trans_title = local_results[idx]
+                    idx += 1
+                if caption_text and caption_text != raw_title and idx < len(local_results) and local_results[idx]:
+                    trans_caption_text = local_results[idx]
+
+        # Ưu tiên 2: Cloud Pool chỉ tải DB khi Local chưa dịch xong
+        needs_title = bool(raw_title) and not trans_title
+        needs_caption = bool(caption_text and caption_text != raw_title) and not trans_caption_text
+        if needs_title or needs_caption:
+            groq_keys, gemini_keys = await cls._get_active_keys()
+        else:
+            groq_keys, gemini_keys = [], []
+
+        if (not trans_title or (caption_text and not trans_caption_text)) and (groq_keys or gemini_keys):
             try:
                 from src.core.engines.dubbing.qwen_translator import QwenInProcessTranslator
                 from src.core.utils.text_sanitizer import clean_subtitle_text, is_ai_boilerplate
-
-                texts_to_translate: List[str] = []
-                if raw_title:
-                    texts_to_translate.append(raw_title)
-                if caption_text and caption_text != raw_title:
-                    texts_to_translate.append(caption_text)
 
                 if texts_to_translate:
                     results = await asyncio.to_thread(

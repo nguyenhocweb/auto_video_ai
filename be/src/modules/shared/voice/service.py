@@ -288,3 +288,10 @@ class OmniVoiceService:
     ) -> AudioGenerationResponse:
         """Đọc kịch bản video bằng profile giọng đã lưu (tốc độ siêu nhanh qua profile_synthesizer)."""
         return await synthesize_script_from_profile(self.get_model(), payload)
+
+    @classmethod
+    def release_model(cls) -> None:
+        """Giải phóng model OmniVoice khỏi GPU VRAM khi kết thúc pha tổng hợp giọng."""
+        if cls._model is not None:
+            cls._model = None
+            print("[OmniVoiceService] Model unloaded from memory.")

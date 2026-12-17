@@ -19,6 +19,7 @@ class DubbingQueueManager:
         self.semaphore = asyncio.Semaphore(2)
         self.active_jobs: int = 0
         self.queued_jobs: int = 0
+        self._watchdog_task: Optional[asyncio.Task] = None
         self.repo = DubbingMongoRepository()
         self.settings_repo = SystemSettingsMongoRepository()
 
@@ -38,11 +39,28 @@ class DubbingQueueManager:
         except Exception as exc:
             logger.warning(f"Could not load concurrency from DB for DubbingQueue: {exc}")
 
-        # Tự động dọn dẹp các tác vụ bị chết khi server reload/restart
+        # Tự động dọn dẹp các tác vụ bị chết khi server reload/restart & bật Watchdog định kỳ
         try:
-            await self.repo.cleanup_stale_processing_jobs()
+            await self.repo.cleanup_stale_processing_jobs(timeout_minutes=15)
         except Exception as cln_exc:
             logger.warning(f"Error cleaning stale dubbing jobs: {cln_exc}")
+        if self._watchdog_task is None or self._watchdog_task.done():
+            self._watchdog_task = asyncio.create_task(self._run_stale_job_watchdog())
+
+    async def _run_stale_job_watchdog(self, interval_sec: int = 180) -> None:
+        """Định kỳ quét tác vụ treo mất heartbeat > 15 phút để tự động giải phóng trạng thái processing."""
+        while True:
+            try:
+                await asyncio.sleep(interval_sec)
+                await self.repo.cleanup_stale_processing_jobs(timeout_minutes=15)
+            except asyncio.CancelledError:
+                break
+            except Exception as exc:
+                logger.warning(f"Dubbing Watchdog warning: {exc}")
+
+    def stop_watchdog(self) -> None:
+        if self._watchdog_task and not self._watchdog_task.done():
+            self._watchdog_task.cancel()
 
     def update_max_concurrency(self, new_limit: int):
         """Cập nhật tức thì số luồng chạy song song khi Admin thay đổi."""
@@ -97,6 +115,15 @@ class DubbingQueueManager:
             "remove_subtitles": job.get("remove_subtitles", True),
             "bgm_volume": job.get("bgm_volume", 0.18),
             "voice_volume": job.get("voice_volume", 1.0),
+            "bgm_ids": list(job.get("bgm_ids") or []),
+            "bgm_loop": bool(job.get("bgm_loop", True)),
+            "adaptive_video_speed": bool(job.get("adaptive_video_speed", False)),
+            "min_video_speed": float(job.get("min_video_speed", 0.65) or 0.65),
+            "keep_orig_audio": bool(job.get("keep_orig_audio", True)),
+            "orig_audio_volume": float(job.get("orig_audio_volume", 0.90) if job.get("orig_audio_volume") is not None else 0.90),
+            "orig_audio_duck_volume": float(job.get("orig_audio_duck_volume", 0.18) if job.get("orig_audio_duck_volume") is not None else 0.18),
+            "style_preset": job.get("style_preset", "natural_genz"),
+            "translation_mode": job.get("translation_mode", "local_agent"),
         }
         await self.enqueue_auto_dubbing_task(job_id, user_id, payload_data)
         return await self.repo.get_job_by_id(job_id, user_id)

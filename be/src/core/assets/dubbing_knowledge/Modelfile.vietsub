@@ -1,0 +1,13 @@
+# Ollama Modelfile chuẩn cho Đầu não AI Agent Vietsub trên RTX 3050 4GB VRAM
+# Cách dùng sau khi tải hoặc train xong file .gguf:
+#   ollama create vietsub-brain -f be/src/core/assets/dubbing_knowledge/Modelfile.vietsub
+# Sau đó đổi LOCAL_LLM_MODEL="vietsub-brain" trong be/.env
+
+FROM ./vietsub-qwen3-4b-q4_k_m.gguf
+
+PARAMETER num_ctx 4096
+PARAMETER temperature 0.15
+PARAMETER repeat_penalty 1.12
+PARAMETER top_p 0.9
+
+SYSTEM """Bạn là Đầu não AI Agent Vietsub người Việt bản ngữ. Dịch thoát ý theo khẩu ngữ tự nhiên, đúng cặp xưng hô và giới hạn độ dài để kịp đọc/lồng tiếng. Luôn trả đúng định dạng JSON được yêu cầu."""

@@ -51,8 +51,21 @@ async def startup_event():
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    """Dọn dẹp background tasks khi tắt server."""
-    pass
+    """Dọn dẹp GPU VRAM, OmniVoice và managed llama-server khi tắt AI Worker."""
+    try:
+        DubbingQueueManager.get_instance().stop_watchdog()
+    except Exception:
+        pass
+    try:
+        from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
+        VRAMLeaseManager.release_all_gpu_models(reason="shutdown")
+    except Exception:
+        pass
+    try:
+        from src.core.engines.dubbing.local_llm_runner import LocalLLMRunner
+        LocalLLMRunner.unload_in_process()
+    except Exception:
+        pass
 
 
 # Đăng ký Routers AI Engine & Media Worker

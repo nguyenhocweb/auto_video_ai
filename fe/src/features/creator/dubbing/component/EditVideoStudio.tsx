@@ -108,6 +108,16 @@ export const EditVideoStudio: React.FC = () => {
           onChangeStylePreset={s.setStylePreset}
           translationMode={s.translationMode}
           onChangeTranslationMode={s.setTranslationMode}
+          adaptiveVideoSpeed={s.adaptiveVideoSpeed}
+          onChangeAdaptiveVideoSpeed={s.setAdaptiveVideoSpeed}
+          minVideoSpeed={s.minVideoSpeed}
+          onChangeMinVideoSpeed={s.setMinVideoSpeed}
+          keepOrigAudio={s.keepOrigAudio}
+          onChangeKeepOrigAudio={s.setKeepOrigAudio}
+          origAudioVolume={s.origAudioVolume}
+          onChangeOrigAudioVolume={s.setOrigAudioVolume}
+          origAudioDuckVolume={s.origAudioDuckVolume}
+          onChangeOrigAudioDuckVolume={s.setOrigAudioDuckVolume}
         />
 
         {/* 4. Chọn nhiều nhạc nền + Lặp đi lặp lại cho hết video */}

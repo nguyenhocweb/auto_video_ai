@@ -78,6 +78,11 @@ export interface DubbingRenderPayload {
   font_size?: number;
   bgm_ids?: string[];
   bgm_loop?: boolean;
+  adaptive_video_speed?: boolean;
+  min_video_speed?: number;
+  keep_orig_audio?: boolean;
+  orig_audio_volume?: number;
+  orig_audio_duck_volume?: number;
   title?: string;
   cover_url?: string;
 }
@@ -95,6 +100,11 @@ export interface AutoDubbingFromUrlPayload {
   voice_volume?: number;
   bgm_ids?: string[];
   bgm_loop?: boolean;
+  adaptive_video_speed?: boolean;
+  min_video_speed?: number;
+  keep_orig_audio?: boolean;
+  orig_audio_volume?: number;
+  orig_audio_duck_volume?: number;
   style_preset?: string;
   translation_mode?: string;
   title?: string;
@@ -128,6 +138,13 @@ export interface DubbingJobResponse {
   bgm_ids?: string[];
   bgm_loop?: boolean;
   bgm_names?: string[];
+  adaptive_video_speed?: boolean;
+  min_video_speed?: number;
+  keep_orig_audio?: boolean;
+  orig_audio_volume?: number;
+  orig_audio_duck_volume?: number;
+  warped_duration_sec?: number;
+  avg_video_speed?: number;
   created_at: string;
   updated_at?: string;
 }

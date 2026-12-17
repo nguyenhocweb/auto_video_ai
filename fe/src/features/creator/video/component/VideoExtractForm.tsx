@@ -30,6 +30,11 @@ export const VideoExtractForm: React.FC = () => {
   const [voiceVolume, setVoiceVolume] = useState<number>(1.0);
   const [stylePreset, setStylePreset] = useState<string>("natural_genz");
   const [translationMode, setTranslationMode] = useState<string>("local_agent");
+  const [adaptiveVideoSpeed, setAdaptiveVideoSpeed] = useState<boolean>(false);
+  const [minVideoSpeed, setMinVideoSpeed] = useState<number>(0.65);
+  const [keepOrigAudio, setKeepOrigAudio] = useState<boolean>(true);
+  const [origAudioVolume, setOrigAudioVolume] = useState<number>(0.9);
+  const [origAudioDuckVolume, setOrigAudioDuckVolume] = useState<number>(0.18);
 
   const autoDubbingMutation = useAutoDubbing();
   const { data: profilesData } = useDubbingProfiles();
@@ -80,6 +85,11 @@ export const VideoExtractForm: React.FC = () => {
         voice_volume: voiceVolume,
         style_preset: stylePreset,
         translation_mode: translationMode,
+        adaptive_video_speed: mode !== "vietsub" && mode !== "download_only" ? adaptiveVideoSpeed : false,
+        min_video_speed: minVideoSpeed,
+        keep_orig_audio: keepOrigAudio,
+        orig_audio_volume: origAudioVolume,
+        orig_audio_duck_volume: origAudioDuckVolume,
       },
       {
         onSuccess: () => {
@@ -185,6 +195,16 @@ export const VideoExtractForm: React.FC = () => {
             setStylePreset={setStylePreset}
             translationMode={translationMode}
             setTranslationMode={setTranslationMode}
+            adaptiveVideoSpeed={adaptiveVideoSpeed}
+            setAdaptiveVideoSpeed={setAdaptiveVideoSpeed}
+            minVideoSpeed={minVideoSpeed}
+            setMinVideoSpeed={setMinVideoSpeed}
+            keepOrigAudio={keepOrigAudio}
+            setKeepOrigAudio={setKeepOrigAudio}
+            origAudioVolume={origAudioVolume}
+            setOrigAudioVolume={setOrigAudioVolume}
+            origAudioDuckVolume={origAudioDuckVolume}
+            setOrigAudioDuckVolume={setOrigAudioDuckVolume}
           />
         )}
       </form>

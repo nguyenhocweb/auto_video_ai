@@ -70,9 +70,12 @@ class GroqTranslator:
         context: Optional[Dict[str, Any]] = None,
         preferred_model: Optional[str] = None,
         prev_lines: Optional[List[str]] = None,
+        speaker_cues: Optional[List[str]] = None,
     ) -> Optional[List[str]]:
         """Gửi batch kịch bản sang Groq API."""
-        prompt = build_videolingo_prompt(texts, durations=durations, context=context, prev_lines=prev_lines)
+        prompt = build_videolingo_prompt(
+            texts, durations=durations, context=context, prev_lines=prev_lines, speaker_cues=speaker_cues
+        )
         sys_prompt = (
             "Bạn là đạo diễn lồng tiếng & biên kịch phụ đề điện ảnh cao cấp. "
             "CHỈ dịch từng dòng và bọc toàn bộ trong: --- NỘI DUNG ĐÃ DỊCH --- ... --- HẾT NỘI DUNG ĐÃ DỊCH ---. "
@@ -133,6 +136,7 @@ class GroqTranslator:
         context: Optional[Dict[str, Any]] = None,
         on_key_used: Optional[Callable[[str, bool], None]] = None,
         prev_lines: Optional[List[str]] = None,
+        speaker_cues: Optional[List[str]] = None,
     ) -> Optional[List[str]]:
         """Duyệt qua danh sách Groq Keys và xoay tua tự động."""
         active_keys: List[Dict[str, Any]] = list(groq_keys) if groq_keys else []
@@ -174,6 +178,7 @@ class GroqTranslator:
                     context=context,
                     preferred_model=k_info.get("model"),
                     prev_lines=prev_lines,
+                    speaker_cues=speaker_cues,
                 )
                 if res:
                     cls._key_index = (start_idx + k_idx + 1) % len(active_keys)

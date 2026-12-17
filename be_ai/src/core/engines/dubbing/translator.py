@@ -66,14 +66,39 @@ class DubbingTranslator:
         groq_keys: Optional[List[Dict[str, Any]]] = None,
         gemini_keys: Optional[List[Dict[str, Any]]] = None,
         on_key_used: Optional[Callable[[str, bool], None]] = None,
+        video_title: Optional[str] = None,
+        media_context: Optional[Dict[str, Any]] = None,
+        translation_mode: Optional[str] = None,
+        style_preset: Optional[str] = None,
+        series_key: Optional[str] = None,
+        local_model: Optional[str] = None,
+        for_dubbing: bool = True,
     ) -> List[Dict[str, Any]]:
-        """Dịch danh sách các segments phụ đề qua LLM Cinematic có nhận thức ngữ cảnh phim."""
+        """Dịch phụ đề qua Đầu não AI Local Agent (mặc định 0 API Key) hoặc Cloud Pool tùy chọn."""
         if not segments:
             return []
 
-        # VideoLingo Step 4.1: Khóa bảng thuật ngữ và nhận diện phong cách xưng hô cho toàn bộ video
+        from src.core.config import settings
+
+        eff_mode = (translation_mode or getattr(settings, "AI_TRANSLATION_MODE", "local_agent")).strip().lower()
+        if eff_mode == "local_agent":
+            from src.core.engines.dubbing.local_agent_brain import LocalAgentBrain
+
+            eff_series = series_key or LocalAgentBrain.derive_series_key(video_title=video_title or "")
+            translated_local, _report = LocalAgentBrain.translate_segments(
+                segments=segments,
+                video_title=video_title or "",
+                media_context=media_context,
+                style_preset=style_preset,
+                series_key=eff_series,
+                progress_callback=progress_callback,
+                model=local_model,
+                for_dubbing=for_dubbing,
+            )
+            return translated_local
+
         all_origin_texts = [s.get("text_origin", "").strip() for s in segments if s.get("text_origin")]
-        video_context = extract_terms_and_context(all_origin_texts)
+        video_context = extract_terms_and_context(all_origin_texts, video_title=video_title, media_context=media_context)
 
         updated_segments = []
         total_count = len(segments)
@@ -86,6 +111,7 @@ class DubbingTranslator:
                 float(s.get("duration", 0) or (float(s.get("end", 0)) - float(s.get("start", 0))))
                 for s in batch_slice
             ]
+            batch_cues = [str(s.get("speaker_cue") or "") for s in batch_slice]
 
             translated_batch = QwenInProcessTranslator.translate_batch(
                 texts=batch_texts,
@@ -97,6 +123,7 @@ class DubbingTranslator:
                 durations=batch_durations,
                 context=video_context,
                 prev_lines=recent_translations[-4:] if recent_translations else None,
+                speaker_cues=batch_cues,
             )
 
             for seg, trans_text in zip(batch_slice, translated_batch):
@@ -183,47 +210,11 @@ class DubbingTranslator:
         return final_segments
 
     @classmethod
-    def _format_timestamp_srt(cls, seconds: float) -> str:
-        """Đổi số giây sang định dạng thời gian SRT (HH:MM:SS,mmm)."""
-        hrs = int(seconds // 3600)
-        mins = int((seconds % 3600) // 60)
-        secs = int(seconds % 60)
-        millis = int(round((seconds - int(seconds)) * 1000))
-        return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
-
-    @classmethod
-    def _format_timestamp_ass(cls, seconds: float) -> str:
-        """Đổi số giây sang định dạng thời gian ASS (H:MM:SS.cc)."""
-        hrs = int(seconds // 3600)
-        mins = int((seconds % 3600) // 60)
-        secs = int(seconds % 60)
-        centis = int(round((seconds - int(seconds)) * 100))
-        return f"{hrs:01d}:{mins:02d}:{secs:02d}.{centis:02d}"
-
-    @classmethod
     def export_srt(cls, segments: List[Dict[str, Any]], output_path: str, use_translated: bool = True) -> str:
         """Xuất danh sách segments sang file phụ đề định dạng .SRT (Tuyệt đối không lọt chữ tiếng Trung)."""
-        lines = []
-        out_idx = 1
-        for seg in segments:
-            start_str = cls._format_timestamp_srt(float(seg["start"]))
-            end_str = cls._format_timestamp_srt(float(seg["end"]))
-            if use_translated:
-                text = seg.get("text_translated", "").strip()
-                text = re.sub(r"[\u4e00-\u9fff]", "", text).strip()
-            else:
-                text = seg.get("text_origin", "").strip()
+        from src.core.engines.dubbing.subtitle_exporter import export_segments_to_srt
 
-            clean_text = clean_subtitle_text(text)
-            clean_text = re.sub(r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$", "", clean_text).strip()
-            if clean_text:
-                lines.append(f"{out_idx}\n{start_str} --> {end_str}\n{clean_text}\n")
-                out_idx += 1
-
-        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-        with open(output_path, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
-        return output_path
+        return export_segments_to_srt(segments, output_path, use_translated=use_translated)
 
     @classmethod
     def export_ass(
@@ -234,46 +225,9 @@ class DubbingTranslator:
         use_translated: bool = True,
         margin_v: int = 100,
     ) -> str:
-        """
-        Xuất file phụ đề ASS chuẩn mẫu Reels: Chữ vàng nghệ tươi sáng, viền đen dày nổi bật.
-        - PrimaryColour: &H0000E6FF (Vàng nghệ rực rỡ BGR).
-        - OutlineColour: &H00000000 (Viền đen 4.2px chống chìm chữ).
-        - BackColour: &H80000000 (Bóng đổ Shadow 2.5px).
-        - margin_v: Căn chữ đè chuẩn xác 100% vào giữa dải phụ đề gốc đã làm mờ.
-        - font_size: Mặc định 31 (Fontsize = 62px trên canvas 1080p), to rõ nét chuẩn điện ảnh/Reels.
-        """
-        actual_size = max(24, int(font_size * 2))
-        header = f"""[Script Info]
-ScriptType: v4.00+
-PlayResX: 1920
-PlayResY: 1080
-ScaledBorderAndShadow: yes
+        """Xuất file phụ đề ASS chuẩn mẫu Reels qua subtitle_exporter."""
+        from src.core.engines.dubbing.subtitle_exporter import export_segments_to_ass
 
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial,{actual_size},&H0000E6FF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4.2,2.5,2,40,40,{margin_v},1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-"""
-        events = []
-        for seg in segments:
-            start_str = cls._format_timestamp_ass(float(seg["start"]))
-            end_str = cls._format_timestamp_ass(float(seg["end"]))
-            if use_translated:
-                text = seg.get("text_translated", "").strip()
-                text = re.sub(r"[\u4e00-\u9fff]", "", text).strip()
-            else:
-                text = seg.get("text_origin", "").strip()
-
-            clean_text = clean_subtitle_text(text.replace("\n", " ").replace("{", "").replace("}", ""))
-            clean_text = re.sub(r"[\u4e00-\u9fff]", "", clean_text).strip()
-            clean_text = re.sub(r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$", "", clean_text).strip()
-            if clean_text:
-                events.append(f"Dialogue: 0,{start_str},{end_str},Default,,0,0,0,,{clean_text}")
-
-        content = header + "\n".join(events) + "\n"
-        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-        with open(output_path, "w", encoding="utf-8") as f:
-            f.write(content)
-        return output_path
+        return export_segments_to_ass(
+            segments, output_path, font_size=font_size, use_translated=use_translated, margin_v=margin_v
+        )

@@ -12,6 +12,8 @@ import { DubbingModeSelector } from "./DubbingModeSelector";
 import { VoiceProfileSelector } from "./VoiceProfileSelector";
 import { SubtitleTimelineEditor } from "./SubtitleTimelineEditor";
 import { DubbingResultCard } from "./DubbingResultCard";
+import { AdaptiveVideoSpeedToggle } from "./AdaptiveVideoSpeedToggle";
+import { OriginalAudioDuckingControl } from "./OriginalAudioDuckingControl";
 import { LocalBrainStatusCard } from "@/src/features/creator/video/component/LocalBrainStatusCard";
 
 export const DubbingStudio: React.FC = () => {
@@ -29,6 +31,11 @@ export const DubbingStudio: React.FC = () => {
   const [removeSubtitles, setRemoveSubtitles] = useState(true);
   const [stylePreset, setStylePreset] = useState("natural_genz");
   const [translationMode, setTranslationMode] = useState("local_agent");
+  const [adaptiveVideoSpeed, setAdaptiveVideoSpeed] = useState(false);
+  const [minVideoSpeed, setMinVideoSpeed] = useState(0.65);
+  const [keepOrigAudio, setKeepOrigAudio] = useState(true);
+  const [origAudioVolume, setOrigAudioVolume] = useState(0.9);
+  const [origAudioDuckVolume, setOrigAudioDuckVolume] = useState(0.18);
   const [completedJob, setCompletedJob] = useState<DubbingJobResponse | null>(null);
 
   const transcribeMutation = useDubbingTranscribe();
@@ -103,6 +110,11 @@ export const DubbingStudio: React.FC = () => {
         voice_volume: voiceVolume,
         remove_subtitles: removeSubtitles,
         font_size: 32,
+        adaptive_video_speed: selectedMode !== "vietsub" ? adaptiveVideoSpeed : false,
+        min_video_speed: minVideoSpeed,
+        keep_orig_audio: keepOrigAudio,
+        orig_audio_volume: origAudioVolume,
+        orig_audio_duck_volume: origAudioDuckVolume,
       });
       setCompletedJob(job);
     } catch (err) {
@@ -210,18 +222,11 @@ export const DubbingStudio: React.FC = () => {
             </div>
 
             {selectedMode !== "vietsub" && (
-              <VoiceProfileSelector
-                voiceSource={voiceSource}
-                onSelectVoiceSource={setVoiceSource}
-                voicePreset={voicePreset}
-                onSelectVoicePreset={setVoicePreset}
-                voiceProfileId={voiceProfileId}
-                onSelectVoiceProfileId={setVoiceProfileId}
-                bgmVolume={bgmVolume}
-                onChangeBgmVolume={setBgmVolume}
-                voiceVolume={voiceVolume}
-                onChangeVoiceVolume={setVoiceVolume}
-              />
+              <>
+                <OriginalAudioDuckingControl keepOrigAudio={keepOrigAudio} onChangeKeepOrigAudio={setKeepOrigAudio} origAudioVolume={origAudioVolume} onChangeOrigAudioVolume={setOrigAudioVolume} origAudioDuckVolume={origAudioDuckVolume} onChangeOrigAudioDuckVolume={setOrigAudioDuckVolume} />
+                <AdaptiveVideoSpeedToggle enabled={adaptiveVideoSpeed} onChangeEnabled={setAdaptiveVideoSpeed} minVideoSpeed={minVideoSpeed} onChangeMinVideoSpeed={setMinVideoSpeed} />
+                <VoiceProfileSelector voiceSource={voiceSource} onSelectVoiceSource={setVoiceSource} voicePreset={voicePreset} onSelectVoicePreset={setVoicePreset} voiceProfileId={voiceProfileId} onSelectVoiceProfileId={setVoiceProfileId} bgmVolume={bgmVolume} onChangeBgmVolume={setBgmVolume} voiceVolume={voiceVolume} onChangeVoiceVolume={setVoiceVolume} />
+              </>
             )}
 
             <SubtitleTimelineEditor
