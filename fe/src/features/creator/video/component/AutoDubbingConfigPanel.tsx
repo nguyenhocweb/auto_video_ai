@@ -35,8 +35,8 @@ interface AutoDubbingConfigPanelProps {
 }
 
 const SYSTEM_VOICE_PRESETS = [
-  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "⭐ Chuẩn Studio", gender: "Nam", desc: "Thuyết minh, phóng sự", isPreset: true },
-  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "⭐ Chuẩn Studio", gender: "Nữ", desc: "Vlog, tin tức đời sống", isPreset: true },
+  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "⭐ Offline .pt • 0% mất tiếng", gender: "Nữ", desc: "OmniVoice cục bộ (file .pt)", isPreset: true },
+  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "⭐ Offline .pt • 0% mất tiếng", gender: "Nam", desc: "OmniVoice cục bộ (file .pt)", isPreset: true },
 ];
 
 export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({

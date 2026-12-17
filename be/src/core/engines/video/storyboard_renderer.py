@@ -10,26 +10,13 @@ class StoryboardRenderer:
     """Engine ghep anh tĩnh sắc nét và long tieng AI thanh video kịch bản hoàn chỉnh."""
 
     @classmethod
-    async def synthesize_audio_edge(
-        cls, text: str, voice_name: str, output_path: str
-    ) -> float:
-        """Tao giong doc thuyet minh tieng Viet bang edge-tts hoac tao silence fallback."""
+    def _create_fallback_silence(cls, text: str, output_path: str) -> float:
+        """Tạo audio đệm im lặng nếu engine giọng cục bộ gặp lỗi bất ngờ (tuyệt đối không gọi Edge-TTS)."""
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        try:
-            import edge_tts
-            communicate = edge_tts.Communicate(text, voice_name or "vi-VN-NamMinhNeural")
-            await asyncio.wait_for(communicate.save(output_path), timeout=12.0)
-            dur = cls.get_audio_duration(output_path)
-            if dur > 0.5:
-                return dur
-        except Exception as te:
-            logger.warning(f"edge-tts offline/timeout ({te}). Tao audio fallback de render...")
-
-        # Fallback neu offline: Tao audio dem tuong ung voi toc do doc (khoang 0.35s/tu)
-        words = len(text.split())
+        words = len((text or "").split())
         calc_dur = max(2.5, round(words * 0.35 + 0.8, 1))
         cmd = [
-            "ffmpeg", "-y",
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-f", "lavfi",
             "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
             "-t", str(calc_dur),
@@ -44,47 +31,42 @@ class StoryboardRenderer:
         cls, text: str, voice_name: str, output_path: str
     ) -> float:
         """
-        Tổng hợp giọng thuyết minh:
-        - Nếu là preset Edge-TTS (vi-VN-...): sử dụng Edge-TTS.
-        - Nếu là Profile Model đã training: sử dụng OmniVoice Clone.
-        - Nếu có sự cố / offline: tự động fallback mượt mà sang Edge-TTS để video luôn render thành công.
+        Tổng hợp giọng thuyết minh 100% cục bộ bằng OmniVoice (.pt):
+        - Tự động ánh xạ preset Hoài My / Nam Minh sang file `.pt` cục bộ (0 gọi Microsoft Edge-TTS).
+        - Hỗ trợ mọi Profile Model đã training của người dùng.
         """
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        is_edge = not voice_name or voice_name.startswith("vi-") or "Neural" in voice_name
+        target_profile = (voice_name or "vi-VN-HoaiMyNeural").strip()
+        try:
+            from src.core.engines.dubbing.offline_voice_presets import infer_gender_from_voice
+            from src.modules.shared.voice.schemas import VoiceSynthesizeFromProfileRequest
+            from src.modules.shared.voice.service import OmniVoiceService
 
-        if not is_edge:
-            try:
-                from src.modules.shared.voice.schemas import VoiceSynthesizeFromProfileRequest
-                from src.modules.shared.voice.service import OmniVoiceService
+            req = VoiceSynthesizeFromProfileRequest(
+                profile_id_or_path=target_profile,
+                text=text,
+                speed=1.0,
+                num_step=16,
+                gender=infer_gender_from_voice(target_profile),
+            )
+            voice_service = OmniVoiceService()
+            res = await voice_service.synthesize_from_profile(req)
+            if res.audio_path and os.path.exists(res.audio_path):
+                cmd = [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", res.audio_path,
+                    "-c:a", "libmp3lame",
+                    "-b:a", "192k",
+                    output_path,
+                ]
+                subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                dur = cls.get_audio_duration(output_path)
+                if dur > 0.5:
+                    return dur
+        except Exception as exc:
+            logger.warning(f"Lỗi tổng hợp giọng OmniVoice offline '{target_profile}': {exc}")
 
-                req = VoiceSynthesizeFromProfileRequest(
-                    profile_id_or_path=voice_name,
-                    text=text,
-                    speed=1.0,
-                    num_step=16,
-                )
-                voice_service = OmniVoiceService()
-                res = await voice_service.synthesize_from_profile(req)
-                if res.audio_path and os.path.exists(res.audio_path):
-                    cmd = [
-                        "ffmpeg", "-y",
-                        "-i", res.audio_path,
-                        "-c:a", "libmp3lame",
-                        "-b:a", "192k",
-                        output_path,
-                    ]
-                    subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                    dur = cls.get_audio_duration(output_path)
-                    if dur > 0.5:
-                        return dur
-            except Exception as exc:
-                logger.warning(
-                    f"Không thể sinh giọng bằng profile '{voice_name}' ({exc}). Fallback sang Edge-TTS..."
-                )
-
-        # Fallback sang Edge-TTS giọng Việt chuẩn (Nam Minh hoặc Hoài My)
-        fallback_voice = voice_name if (is_edge and voice_name) else "vi-VN-NamMinhNeural"
-        return await cls.synthesize_audio_edge(text, fallback_voice, output_path)
+        return cls._create_fallback_silence(text, output_path)
 
     @staticmethod
     def get_audio_duration(audio_path: str) -> float:

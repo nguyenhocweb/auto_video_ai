@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 from src.core.engines.dubbing.english_leak_guard import sanitize_english_artifacts_fast
+from src.core.engines.dubbing.offline_voice_presets import expand_vietnamese_numbers
 from src.core.utils.text_sanitizer import clean_subtitle_text
 
 logger = logging.getLogger("audio_sanitizer")
@@ -125,8 +126,7 @@ def clean_text_for_tts(text: str) -> str:
         return ""
     clean = sanitize_english_artifacts_fast(clean_subtitle_text(text))
     clean = re.sub(r"[\u4e00-\u9fff]+", "", clean)
-    num_map = {"0": "không", "1": "một", "2": "hai", "3": "ba", "4": "bốn", "5": "năm", "6": "sáu", "7": "bảy", "8": "tám", "9": "chín", "10": "mười"}
-    clean = re.sub(r"\b(\d{1,2})\b", lambda m: num_map.get(m.group(1), m.group(1)), clean)
+    clean = expand_vietnamese_numbers(clean)
     for pat, repl in [(r"\bJS\b", "cương thi"), (r"\bWeChat\b", "tin nhắn"), (r"\bDouyin\b", "mạng xã hội"), (r"\bvcl\b", "quá"), (r"\bvãi\b", "thật sự")]:
         clean = re.sub(pat, repl, clean, flags=re.IGNORECASE)
     clean = re.sub(r"([A-Za-zÀ-ỹ\s]{3,20}),\s*\1", r"\1", clean)

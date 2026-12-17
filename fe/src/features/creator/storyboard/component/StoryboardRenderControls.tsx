@@ -43,7 +43,7 @@ export const StoryboardRenderControls: React.FC<StoryboardRenderControlsProps> =
             className="px-3 py-1.5 pr-8 text-xs bg-gray-50 hover:bg-white border border-gray-300 focus:border-violet-500 rounded-lg text-gray-800 font-semibold focus:outline-none shadow-xs transition max-w-[280px] sm:max-w-[340px] truncate"
           >
             {/* Nhóm Giọng Đọc Mặc Định */}
-            <optgroup label="🌟 Giọng AI Mặc Định (Edge TTS)">
+            <optgroup label="🌟 Giọng AI Mặc Định (Offline .pt)">
               {presetVoices.length > 0 ? (
                 presetVoices.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -52,8 +52,8 @@ export const StoryboardRenderControls: React.FC<StoryboardRenderControlsProps> =
                 ))
               ) : (
                 <>
-                  <option value="vi-VN-NamMinhNeural">Nam Minh (Giọng Nam Truyền Cảm - Edge TTS)</option>
-                  <option value="vi-VN-HoaiMyNeural">Hoài My (Giọng Nữ Nhẹ Nhàng - Edge TTS)</option>
+                  <option value="vi-VN-HoaiMyNeural">Hoài My (Nữ Truyền Cảm - Offline .pt)</option>
+                  <option value="vi-VN-NamMinhNeural">Nam Minh (Nam Trầm Ấm - Offline .pt)</option>
                 </>
               )}
             </optgroup>

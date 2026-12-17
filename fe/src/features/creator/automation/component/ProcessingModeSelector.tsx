@@ -161,9 +161,9 @@ export const ProcessingModeSelector: React.FC<ProcessingModeSelectorProps> = ({
               onChange={handleSelectChange}
               className="px-3 py-1.5 bg-white border border-purple-300 rounded-lg text-xs font-semibold outline-none text-purple-900 max-w-full sm:max-w-xs truncate"
             >
-              <optgroup label="Giọng chuẩn Studio (Khuyên dùng - Ổn định 100%)">
-                <option value="preset:vi-VN-NamMinhNeural">Nam Minh (Giọng Nam trầm ấm - Đề xuất)</option>
-                <option value="preset:vi-VN-HoaiMyNeural">Hoài My (Giọng Nữ dịu dàng - Đề xuất)</option>
+              <optgroup label="Giọng chuẩn Studio Offline (.pt • 0% mất tiếng)">
+                <option value="preset:vi-VN-HoaiMyNeural">Hoài My (Giọng Nữ dịu dàng - Offline .pt)</option>
+                <option value="preset:vi-VN-NamMinhNeural">Nam Minh (Giọng Nam trầm ấm - Offline .pt)</option>
               </optgroup>
               {profiles.length > 0 && (
                 <optgroup label="Giọng đã Huấn Luyện / Clone AI (OmniVoice)">

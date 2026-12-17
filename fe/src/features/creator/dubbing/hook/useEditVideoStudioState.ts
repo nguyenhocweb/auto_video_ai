@@ -19,7 +19,7 @@ export const useEditVideoStudioState = () => {
 
   const [mode, setMode] = useState<DubbingMode>("both");
   const [voiceSource, setVoiceSource] = useState<VoiceSource>("preset");
-  const [voicePreset, setVoicePreset] = useState<string>("vi-VN-NamMinhNeural");
+  const [voicePreset, setVoicePreset] = useState<string>("vi-VN-HoaiMyNeural");
   const [voiceProfileId, setVoiceProfileId] = useState<string>("");
   const [removeSubtitles, setRemoveSubtitles] = useState<boolean>(true);
   const [fontSize, setFontSize] = useState<number>(32);

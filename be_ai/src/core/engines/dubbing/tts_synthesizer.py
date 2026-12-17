@@ -7,10 +7,10 @@ import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import edge_tts
 import numpy as np
 from pydub import AudioSegment
 
+from src.core.engines.dubbing.offline_voice_presets import infer_gender_from_voice
 from src.core.utils.text_sanitizer import clean_subtitle_text  # noqa: F401
 
 logger = logging.getLogger("tts_synthesizer")
@@ -41,6 +41,8 @@ def has_audible_waveform(path: str) -> bool:
         return bool(samples.size > 0 and int(np.max(np.abs(samples))) > 40)
     except Exception:
         return False
+
+
 def _write_silent_wav(path: str, duration_ms: int = 400, sample_rate: int = 24000) -> str:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     n_samples = max(1, int(sample_rate * (duration_ms / 1000.0)))
@@ -52,74 +54,66 @@ def _write_silent_wav(path: str, duration_ms: int = 400, sample_rate: int = 2400
     return path
 
 
-async def try_synthesize_segment_edge_tts(
+async def try_synthesize_segment_offline_pt(
+    model: Any,
+    prompt: Any,
     cleaned_text: str,
-    dot_clean: str,
     simplified: str,
     output_path: str,
-    clean_voice: str,
-    rate: Optional[str] = "+8%",
-    per_attempt_timeout_sec: float = 18.0,
+    voice: str = "vi-VN-HoaiMyNeural",
+    speed: float = 1.0,
+    num_step: int = 16,
+    per_attempt_timeout_sec: float = 30.0,
 ) -> Tuple[str, bool]:
     """
-    Tổng hợp 1 đoạn thoại qua Edge-TTS có giới hạn timeout cứng, retry nhiều cấp và
-    trả về cờ boolean xác định thành công thật hay fallback im lặng.
+    Tổng hợp 1 đoạn thoại 100% cục bộ bằng OmniVoice (.pt), không gọi Microsoft Edge-TTS:
+    - Tối đa 2 lượt nội bộ (bản đầy đủ -> bản rút gọn dấu câu) với timeout bảo vệ cứng.
+    - Kiểm chứng biên độ sóng âm thực tế (`has_audible_waveform`) trước khi xác nhận thành công.
     """
-    strategies = [
-        (clean_voice, rate if rate else "+0%", cleaned_text, 0.35),
-        (clean_voice, "+0%", dot_clean or simplified, 1.05),
-        (clean_voice, "+0%", simplified or dot_clean or cleaned_text, 0.0),
-    ]
+    from src.modules.shared.voice import profile_synthesizer
 
-    for s_idx, (v_name, v_rate, s_text, sleep_s) in enumerate(strategies):
-        if not s_text.strip():
+    if model is None:
+        return _write_silent_wav(output_path, duration_ms=350, sample_rate=24000), False
+
+    gender = infer_gender_from_voice(voice)
+    safe_speed = max(0.85, min(1.30, float(speed or 1.0)))
+    candidates = [cleaned_text.strip()]
+    simp = (simplified or "").strip()
+    if simp and simp != candidates[0]:
+        candidates.append(simp)
+
+    for idx, text_try in enumerate(candidates):
+        if not text_try:
             continue
         try:
             Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-            communicate = edge_tts.Communicate(
-                s_text,
-                v_name,
-                rate=v_rate,
-                connect_timeout=8,
-                receive_timeout=18,
+            ok = await asyncio.wait_for(
+                profile_synthesizer.synthesize_segment_local(
+                    model=model,
+                    prompt=prompt,
+                    text=text_try,
+                    output_path=output_path,
+                    speed=safe_speed if idx == 0 else 1.0,
+                    num_step=num_step,
+                    gender=gender,
+                ),
+                timeout=per_attempt_timeout_sec,
             )
-            await asyncio.wait_for(communicate.save(output_path), timeout=per_attempt_timeout_sec)
-            if os.path.exists(output_path) and os.path.getsize(output_path) > 450:
+            if ok and has_audible_waveform(output_path):
                 return output_path, True
             _safe_unlink(output_path)
         except asyncio.TimeoutError:
             _safe_unlink(output_path)
-            logger.warning(f"Edge-TTS '{v_name}' timeout >{per_attempt_timeout_sec}s (lần {s_idx + 1}/3) với '{s_text[:28]}'")
+            logger.warning(
+                f"OmniVoice offline timeout >{per_attempt_timeout_sec}s (lần {idx + 1}/{len(candidates)}) với '{text_try[:32]}'"
+            )
         except Exception as err:
             _safe_unlink(output_path)
-            logger.warning(f"Edge-TTS '{v_name}' lỗi lần {s_idx + 1}/3 ({err}) với '{s_text[:28]}'")
-
-        if s_idx < len(strategies) - 1 and sleep_s > 0:
-            await asyncio.sleep(min(sleep_s, per_attempt_timeout_sec * 1.2))
+            logger.warning(
+                f"OmniVoice offline lỗi lần {idx + 1}/{len(candidates)} ({err}) với '{text_try[:32]}'"
+            )
 
     return _write_silent_wav(output_path, duration_ms=350, sample_rate=24000), False
-
-
-async def synthesize_segment_edge_tts(
-    cleaned_text: str,
-    dot_clean: str,
-    simplified: str,
-    output_path: str,
-    clean_voice: str,
-    rate: Optional[str] = "+8%",
-    per_attempt_timeout_sec: float = 18.0,
-) -> str:
-    """Wrapper tương thích ngược trả về đường dẫn audio sau khi tổng hợp Edge-TTS."""
-    out_path, _ok = await try_synthesize_segment_edge_tts(
-        cleaned_text=cleaned_text,
-        dot_clean=dot_clean,
-        simplified=simplified,
-        output_path=output_path,
-        clean_voice=clean_voice,
-        rate=rate,
-        per_attempt_timeout_sec=per_attempt_timeout_sec,
-    )
-    return out_path
 
 
 def coalesce_voiceover_segments(

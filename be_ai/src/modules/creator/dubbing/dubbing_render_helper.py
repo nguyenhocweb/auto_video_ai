@@ -73,21 +73,22 @@ async def execute_render_pipeline(
             SubtitleRemover.detect_subtitle_region, local_video, segments_data
         )
 
-        # Bước 1: Sinh TTS trước để đo độ dài thật và lập TimelineWarpMap nếu bật giảm tốc video
+        # Bước 1: Sinh TTS Offline (.pt) trong VRAMLeaseManager để xả Qwen3 trước & xả OmniVoice trước NVENC
         dubbed_audio_path = None
         warp_map = None
         if payload.mode in ["dubbing", "both"]:
             total_dur = max(orig_vid_dur, segments_data[-1]["end"] if segments_data else 30.0)
             dubbed_audio_path = str(temp_dir / f"dubbed_{job_id}.wav")
-            dubbed_audio_path, warp_map = await DubbingAudioAligner.build_dubbing_track_with_warp(
-                segments=segments_data,
-                total_duration_sec=total_dur,
-                output_track_path=dubbed_audio_path,
-                voice=payload.voice_preset,
-                voice_profile_id=payload.voice_profile_id if payload.voice_source == "profile" else None,
-                adaptive_video_speed=bool(getattr(payload, "adaptive_video_speed", False)),
-                min_video_speed=float(getattr(payload, "min_video_speed", 0.65) or 0.65),
-            )
+            async with VRAMLeaseManager.lease(f"tts_voice:{job_id}", release_before=True, release_after=True):
+                dubbed_audio_path, warp_map = await DubbingAudioAligner.build_dubbing_track_with_warp(
+                    segments=segments_data,
+                    total_duration_sec=total_dur,
+                    output_track_path=dubbed_audio_path,
+                    voice=payload.voice_preset,
+                    voice_profile_id=payload.voice_profile_id if payload.voice_source == "profile" else None,
+                    adaptive_video_speed=bool(getattr(payload, "adaptive_video_speed", False)),
+                    min_video_speed=float(getattr(payload, "min_video_speed", 0.65) or 0.65),
+                )
 
         # Bước 2: Remap 1 nguồn sự thật cho SRT/ASS và dải mờ Soft Blur
         final_segments = warp_map.remap_segments(segments_data) if (warp_map and not warp_map.is_identity) else segments_data
@@ -174,26 +175,15 @@ async def run_step5_dubbing_tts(
             last_tts_pct = pct
             notify_step_fn(f"Đang tạo giọng đọc câu {done_cnt}/{tot_cnt} ({pct}%)...", pct)
 
-    use_gpu_voice = payload_data.get("voice_source") == "profile" and payload_data.get("voice_profile_id")
-    if use_gpu_voice:
-        async with VRAMLeaseManager.lease(f"tts_voice:{job_id}", release_before=True, release_after=True):
-            return await DubbingAudioAligner.build_dubbing_track_with_warp(
-                segments=voiceover_segments,
-                total_duration_sec=total_dur,
-                output_track_path=dubbed_audio_path,
-                voice=payload_data.get("voice_preset", "vi-VN-NamMinhNeural"),
-                voice_profile_id=payload_data.get("voice_profile_id"),
-                progress_callback=on_tts_progress,
-                adaptive_video_speed=adaptive_spd,
-                min_video_speed=min_vspd,
-            )
-    return await DubbingAudioAligner.build_dubbing_track_with_warp(
-        segments=voiceover_segments,
-        total_duration_sec=total_dur,
-        output_track_path=dubbed_audio_path,
-        voice=payload_data.get("voice_preset", "vi-VN-NamMinhNeural"),
-        voice_profile_id=None,
-        progress_callback=on_tts_progress,
-        adaptive_video_speed=adaptive_spd,
-        min_video_speed=min_vspd,
-    )
+    profile_id = payload_data.get("voice_profile_id") if payload_data.get("voice_source") == "profile" else None
+    async with VRAMLeaseManager.lease(f"tts_voice:{job_id}", release_before=True, release_after=True):
+        return await DubbingAudioAligner.build_dubbing_track_with_warp(
+            segments=voiceover_segments,
+            total_duration_sec=total_dur,
+            output_track_path=dubbed_audio_path,
+            voice=payload_data.get("voice_preset", "vi-VN-HoaiMyNeural"),
+            voice_profile_id=profile_id,
+            progress_callback=on_tts_progress,
+            adaptive_video_speed=adaptive_spd,
+            min_video_speed=min_vspd,
+        )

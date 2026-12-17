@@ -31,7 +31,16 @@ __all__ = [
 async def _resolve_voice_prompt(
     model: Any, profile_id_or_path: str
 ) -> Any:
-    """Tìm nạp VoiceClonePrompt từ local cache hoặc tải fallback từ Cloudinary/MongoDB."""
+    """Tìm nạp VoiceClonePrompt từ preset offline .pt, local cache hoặc tải fallback từ Cloudinary/MongoDB."""
+    from src.core.engines.dubbing.offline_voice_presets import resolve_builtin_preset_pt_path
+
+    builtin_pt = resolve_builtin_preset_pt_path(profile_id_or_path)
+    if builtin_pt is not None:
+        try:
+            return VoiceClonePrompt.load(str(builtin_pt))
+        except Exception as e:
+            print(f"[profile_synthesizer] Built-in preset .pt load error ({builtin_pt}): {e}")
+
     profile_path = Path(profile_id_or_path)
     if not profile_path.exists():
         profile_path = settings.VOICE_PROFILES_DIR / f"{profile_id_or_path}.pt"

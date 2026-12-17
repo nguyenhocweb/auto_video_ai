@@ -34,16 +34,16 @@ export const VoiceProfileSelector: React.FC<VoiceProfileSelectorProps> = ({
 
   const presetVoices = [
     {
-      id: "vi-VN-NamMinhNeural",
-      name: "Nam Minh (Nam Trầm Ấm)",
-      gender: "Nam",
-      desc: "Giọng đọc truyền cảm, phù hợp review phim & kể chuyện",
+      id: "vi-VN-HoaiMyNeural",
+      name: "Hoài My (Nữ Truyền Cảm • Offline .pt)",
+      gender: "Nữ",
+      desc: "Chạy 100% cục bộ bằng file .pt, không phụ thuộc mạng, 0% mất tiếng",
     },
     {
-      id: "vi-VN-HoaiMyNeural",
-      name: "Hoài My (Nữ Truyền Cảm)",
-      gender: "Nữ",
-      desc: "Giọng đọc nhẹ nhàng, phù hợp tin tức & vlog đời sống",
+      id: "vi-VN-NamMinhNeural",
+      name: "Nam Minh (Nam Trầm Ấm • Offline .pt)",
+      gender: "Nam",
+      desc: "Chạy 100% cục bộ bằng file .pt, phù hợp review phim & kể chuyện",
     },
   ];
 
@@ -55,7 +55,7 @@ export const VoiceProfileSelector: React.FC<VoiceProfileSelectorProps> = ({
           <h3 className="font-bold text-gray-900 text-sm">Cấu Hình Giọng Đọc & Âm Thanh</h3>
         </div>
         <span className="text-xs text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full font-medium">
-          OmniVoice + Neural TTS
+          OmniVoice Offline (.pt)
         </span>
       </div>
 
@@ -73,7 +73,7 @@ export const VoiceProfileSelector: React.FC<VoiceProfileSelectorProps> = ({
             }`}
           >
             <FaRobot className="text-sm" />
-            <span>Giọng Chuẩn Neural (Ổn Định 100%)</span>
+            <span>Giọng Mẫu Offline (.pt • 100% Cục Bộ)</span>
           </button>
 
           <button

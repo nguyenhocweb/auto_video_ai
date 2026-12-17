@@ -1,0 +1,23 @@
+{
+  "preset_id": "hoaimy_offline",
+  "display_name": "Hoài My (Nữ Truyền Cảm - Offline .pt)",
+  "gender": "FEMALE",
+  "ref_text": "Xin chào các bạn, hôm nay chúng ta hãy cùng khám phá những cảnh phim kịch tính, đầy bất ngờ, với giọng kể tự nhiên, rõ ràng và trọn vẹn cảm xúc.",
+  "ref_duration_sec": 9.1,
+  "pt_bytes": 14783,
+  "quality_metrics": {
+    "snr_db": 40.0,
+    "quality_score": 70,
+    "quality_label": "ACCEPTABLE",
+    "recommendation": "AUTO_DENOISE",
+    "is_clean": true,
+    "is_clipped": false,
+    "clip_percentage": 0.0,
+    "spectral_flatness": 0.1228,
+    "rms_dbfs": -18.9,
+    "duration_seconds": 9.1,
+    "issues": [
+      "Phát hiện tiếng quạt gió hoặc tiếng rít micro (Hiss)"
+    ]
+  }
+}

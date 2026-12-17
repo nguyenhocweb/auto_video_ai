@@ -46,8 +46,8 @@ interface EditVoiceAndAiConfigCardProps {
 }
 
 const PRESET_VOICES = [
-  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "Chuẩn Studio", gender: "Nam", desc: "Thuyết minh, review, kể chuyện" },
-  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "Chuẩn Studio", gender: "Nữ", desc: "Vlog, tin tức đời sống" },
+  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "Offline .pt • 0% mất tiếng", gender: "Nữ", desc: "OmniVoice cục bộ — truyền cảm, kể chuyện" },
+  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "Offline .pt • 0% mất tiếng", gender: "Nam", desc: "OmniVoice cục bộ — trầm ấm, review phim" },
 ];
 
 export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> = ({

@@ -180,7 +180,7 @@ export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ jo
                   : (job.voice_name || job.voice_preset || "Nam Minh (Nam Trầm Ấm)")}
               </p>
               <p className="text-[10px] text-gray-500">
-                {job.voice_source === "profile" ? "OmniVoice Clone AI" : "Edge-TTS Studio"}
+                {job.voice_source === "profile" ? "OmniVoice Clone AI (.pt)" : "OmniVoice Offline Studio (.pt)"}
               </p>
             </div>
 

@@ -24,7 +24,7 @@ export const DubbingStudio: React.FC = () => {
   const [segments, setSegments] = useState<SubtitleSegment[]>([]);
   const [selectedMode, setSelectedMode] = useState<DubbingMode>("both");
   const [voiceSource, setVoiceSource] = useState<VoiceSource>("preset");
-  const [voicePreset, setVoicePreset] = useState("vi-VN-NamMinhNeural");
+  const [voicePreset, setVoicePreset] = useState("vi-VN-HoaiMyNeural");
   const [voiceProfileId, setVoiceProfileId] = useState<string>("");
   const [bgmVolume, setBgmVolume] = useState(0.18);
   const [voiceVolume, setVoiceVolume] = useState(1.0);

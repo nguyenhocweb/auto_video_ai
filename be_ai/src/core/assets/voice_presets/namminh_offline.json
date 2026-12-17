@@ -1,0 +1,23 @@
+{
+  "preset_id": "namminh_offline",
+  "display_name": "Nam Minh (Nam Trầm Ấm - Offline .pt)",
+  "gender": "MALE",
+  "ref_text": "Xin chào các bạn, hôm nay chúng ta hãy cùng khám phá những cảnh phim kịch tính, đầy bất ngờ, với giọng kể tự nhiên, rõ ràng và trọn vẹn cảm xúc.",
+  "ref_duration_sec": 8.86,
+  "pt_bytes": 14276,
+  "quality_metrics": {
+    "snr_db": 40.0,
+    "quality_score": 70,
+    "quality_label": "ACCEPTABLE",
+    "recommendation": "AUTO_DENOISE",
+    "is_clean": true,
+    "is_clipped": false,
+    "clip_percentage": 0.0,
+    "spectral_flatness": 0.1032,
+    "rms_dbfs": -20.6,
+    "duration_seconds": 8.86,
+    "issues": [
+      "Phát hiện tiếng quạt gió hoặc tiếng rít micro (Hiss)"
+    ]
+  }
+}
