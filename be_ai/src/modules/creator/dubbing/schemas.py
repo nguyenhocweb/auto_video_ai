@@ -1,6 +1,31 @@
 import datetime
-from typing import List, Optional, Union
+from typing import List, Literal, Optional, Union
 from pydantic import BaseModel, Field
+
+
+class DubbingBlurBoxSchema(BaseModel):
+    xmin: float = Field(..., ge=0.0, le=0.98)
+    ymin: float = Field(..., ge=0.0, le=0.98)
+    xmax: float = Field(..., ge=0.02, le=1.0)
+    ymax: float = Field(..., ge=0.02, le=1.0)
+    start_sec: Optional[float] = Field(default=None, ge=0.0)
+    end_sec: Optional[float] = Field(default=None, ge=0.0)
+    blur_radius: Optional[int] = Field(default=None, ge=8, le=45)
+    always_on: bool = Field(default=True, description="True = che toàn video; False = bật theo timeline thoại")
+
+
+class DubbingPreviewSourceRequest(BaseModel):
+    video_url: str = Field(..., description="Link Douyin / TikTok / MP4 cần tải về xem khung")
+
+
+class DubbingPreviewSourceResponse(BaseModel):
+    resolved_video_url: str
+    title: Optional[str] = None
+    cover_url: Optional[str] = None
+    width: int = 0
+    height: int = 0
+    duration: float = 0.0
+    suggested_boxes: List[DubbingBlurBoxSchema] = Field(default_factory=list)
 
 
 class SubtitleSegmentSchema(BaseModel):
@@ -51,6 +76,10 @@ class DubbingRenderRequest(BaseModel):
     bgm_volume: float = Field(default=0.18, description="Âm lượng nhạc nền/thoại gốc (0.0 đến 1.0)")
     voice_volume: float = Field(default=1.0, description="Âm lượng giọng thuyết minh tiếng Việt (0.5 đến 2.0)")
     remove_subtitles: bool = Field(default=True, description="Xóa sạch phụ đề cứng tiếng Trung gốc bằng AI Inpainting")
+    blur_mode: Literal["auto", "manual"] = Field(default="auto", description="Chế độ che chữ: 'auto' (AI tự dò) hoặc 'manual' (kéo thả khung)")
+    manual_blur_boxes: List[DubbingBlurBoxSchema] = Field(default_factory=list, description="Danh sách khung che mờ thủ công")
+    blur_radius: int = Field(default=22, ge=8, le=45, description="Độ mờ Gaussian sigma (8..45)")
+    resolved_video_url: Optional[str] = Field(default=None, description="Đường dẫn cache /download/src_xxx.mp4 nếu đã tải trước")
     font_size: int = Field(default=31, description="Cỡ chữ phụ đề ASS (20 đến 45, mặc định 31)")
     bgm_ids: List[str] = Field(default_factory=list, description="Danh sách ID nhạc nền BGM từ Kho Nhạc Nền")
     bgm_loop: bool = Field(default=True, description="Lặp đi lặp lại danh sách nhạc nền cho hết video")
@@ -71,6 +100,10 @@ class AutoDubbingFromUrlRequest(BaseModel):
     voice_profile_id: Optional[str] = Field(default=None, description="ID hồ sơ giọng cá nhân")
     voice_name: Optional[str] = Field(default=None, description="Tên giọng đọc hiển thị")
     remove_subtitles: bool = Field(default=True, description="Tự động xóa phụ đề cứng gốc")
+    blur_mode: Literal["auto", "manual"] = Field(default="auto", description="Chế độ che chữ: 'auto' (AI tự dò) hoặc 'manual' (kéo thả khung)")
+    manual_blur_boxes: List[DubbingBlurBoxSchema] = Field(default_factory=list, description="Danh sách khung che mờ thủ công")
+    blur_radius: int = Field(default=22, ge=8, le=45, description="Độ mờ Gaussian sigma (8..45)")
+    resolved_video_url: Optional[str] = Field(default=None, description="Đường dẫn cache /download/src_xxx.mp4 nếu đã tải trước")
     bgm_volume: float = Field(default=0.18, description="Âm lượng nhạc nền")
     voice_volume: float = Field(default=1.0, description="Âm lượng thuyết minh")
     font_size: int = Field(default=31, description="Cỡ chữ phụ đề ASS (20 đến 45, mặc định 31)")
@@ -117,6 +150,7 @@ class DubbingJobResponse(BaseModel):
     subtitle_ass_url: Optional[str] = None
     error_message: Optional[str] = None
     remove_subtitles: Optional[bool] = True
+    blur_mode: Optional[str] = "auto"
     font_size: Optional[int] = 31
     bgm_ids: List[str] = Field(default_factory=list)
     bgm_loop: bool = True

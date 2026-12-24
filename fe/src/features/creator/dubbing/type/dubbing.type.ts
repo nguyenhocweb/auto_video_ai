@@ -2,6 +2,34 @@ export type DubbingMode = "vietsub" | "dubbing" | "both" | "download_only";
 
 export type VoiceSource = "preset" | "profile";
 
+export type BlurMode = "auto" | "manual";
+
+export interface ManualBlurBox {
+  id: string;
+  xmin: number;
+  ymin: number;
+  xmax: number;
+  ymax: number;
+  start_sec?: number | null;
+  end_sec?: number | null;
+  blur_radius?: number;
+  always_on?: boolean;
+}
+
+export interface DubbingPreviewSourcePayload {
+  video_url: string;
+}
+
+export interface DubbingPreviewSourceResponse {
+  resolved_video_url: string;
+  title?: string;
+  cover_url?: string;
+  width: number;
+  height: number;
+  duration: number;
+  suggested_boxes: Array<Omit<ManualBlurBox, "id">>;
+}
+
 export interface SubtitleSegment {
   id: number;
   start: number;
@@ -75,6 +103,10 @@ export interface DubbingRenderPayload {
   bgm_volume: number;
   voice_volume: number;
   remove_subtitles?: boolean;
+  blur_mode?: BlurMode;
+  manual_blur_boxes?: Array<Omit<ManualBlurBox, "id">>;
+  blur_radius?: number;
+  resolved_video_url?: string;
   font_size?: number;
   bgm_ids?: string[];
   bgm_loop?: boolean;
@@ -95,6 +127,10 @@ export interface AutoDubbingFromUrlPayload {
   voice_profile_id?: string;
   voice_name?: string;
   remove_subtitles?: boolean;
+  blur_mode?: BlurMode;
+  manual_blur_boxes?: Array<Omit<ManualBlurBox, "id">>;
+  blur_radius?: number;
+  resolved_video_url?: string;
   font_size?: number;
   bgm_volume?: number;
   voice_volume?: number;
@@ -135,6 +171,7 @@ export interface DubbingJobResponse {
   subtitle_ass_url?: string;
   error_message?: string;
   remove_subtitles?: boolean;
+  blur_mode?: BlurMode;
   bgm_ids?: string[];
   bgm_loop?: boolean;
   bgm_names?: string[];

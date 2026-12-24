@@ -9,6 +9,8 @@ import {
   DubbingJobResponse,
   DubbingHistoryResponse,
   LocalBrainStatusResponse,
+  DubbingPreviewSourcePayload,
+  DubbingPreviewSourceResponse,
 } from "../type/dubbing.type";
 
 /**
@@ -26,6 +28,24 @@ export function resolveDubbingMediaUrl(url?: string): string {
 }
 
 export const dubbingService = {
+  async previewSourceVideo(payload: DubbingPreviewSourcePayload): Promise<DubbingPreviewSourceResponse> {
+    const res = await axiosClient.post<DubbingPreviewSourceResponse>(
+      "/api/v1/creator/dubbing/preview-source",
+      payload,
+      { timeout: 180000 }
+    );
+    return res.data;
+  },
+
+  async fetchPreviewBlobUrl(relativeOrFullUrl: string): Promise<string> {
+    const targetUrl = resolveDubbingMediaUrl(relativeOrFullUrl);
+    const res = await axiosClient.get<Blob>(targetUrl, {
+      responseType: "blob",
+      timeout: 180000,
+    });
+    return URL.createObjectURL(res.data);
+  },
+
   async startAutoDubbing(payload: AutoDubbingFromUrlPayload): Promise<DubbingJobResponse> {
     const res = await axiosClient.post<DubbingJobResponse>(
       "/api/v1/creator/dubbing/auto-from-url",

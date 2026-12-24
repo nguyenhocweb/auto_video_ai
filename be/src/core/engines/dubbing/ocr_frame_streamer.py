@@ -38,29 +38,43 @@ def compute_subtitle_band(
     frame_h: int,
     is_vertical: bool,
 ) -> Optional[Tuple[float, float, int]]:
-    """Tính (ymin_ratio, ymax_ratio, margin_v) từ các bounding box OCR đã bắt được."""
+    """Tính (ymin_ratio, ymax_ratio, margin_v) ưu tiên cụm phụ đề đáy & bao phủ trọn chữ lớn/2 dòng."""
     if not detected_boxes or frame_h <= 0:
         return None
-    centers = [(b[0] + b[1]) / 2.0 for b in detected_boxes]
-    med_center = float(np.median(centers))
-    inliers = [b for b in detected_boxes if abs(((b[0] + b[1]) / 2.0) - med_center) < frame_h * 0.045]
-    valid = inliers if inliers else detected_boxes
+    # Gom cụm theo chiều dọc (tránh median đơn lẻ bỏ rớt dòng dưới khi có text/chú thích phía trên)
+    clusters: List[List[Tuple[float, float]]] = []
+    for box in detected_boxes:
+        cy = (box[0] + box[1]) / 2.0
+        placed = False
+        for cl in clusters:
+            anchor = sum((x[0] + x[1]) / 2.0 for x in cl) / len(cl)
+            if abs(cy - anchor) <= frame_h * 0.07:
+                cl.append(box)
+                placed = True
+                break
+        if not placed:
+            clusters.append([box])
 
-    med_top = float(np.median([b[0] for b in valid]))
-    med_bot = float(np.median([b[1] for b in valid]))
-    text_h = max(int(frame_h * 0.025), med_bot - med_top)
-    pad = max(int(frame_h * 0.010), int(text_h * 0.18))
+    floor_y = frame_h * (0.76 if is_vertical else 0.80)
+    min_support = max(1, len(detected_boxes) // 5)
+    lower_clusters = [c for c in clusters if (sum((x[0] + x[1]) / 2.0 for x in c) / len(c)) >= floor_y and len(c) >= min_support]
+    pool = lower_clusters if lower_clusters else clusters
+    valid = max(pool, key=lambda c: (len(c), sum((x[0] + x[1]) / 2.0 for x in c) / len(c)))
 
-    ymin_r = max(0.75 if is_vertical else 0.78, (med_top - pad) / frame_h)
-    ymax_r = min(0.965, (med_bot + pad) / frame_h)
-    if (ymax_r - ymin_r) > 0.105:
-        mid = (ymin_r + ymax_r) / 2.0
-        ymin_r = max(0.75 if is_vertical else 0.78, mid - 0.052)
-        ymax_r = min(0.965, mid + 0.052)
+    low_top = float(np.percentile([b[0] for b in valid], 15))
+    high_bot = float(np.percentile([b[1] for b in valid], 92))
+    text_h = max(int(frame_h * 0.025), high_bot - low_top)
+    pad = max(int(frame_h * 0.011), int(text_h * 0.18))
+
+    ymin_r = max(0.73 if is_vertical else 0.74, (low_top - pad) / frame_h)
+    ymax_r = min(0.975, (high_bot + pad) / frame_h)
+    if (ymax_r - ymin_r) > 0.155:
+        ymax_r = min(0.975, ymax_r)
+        ymin_r = max(0.73 if is_vertical else 0.74, ymax_r - 0.155)
 
     center_y = (ymin_r + ymax_r) / 2.0
     margin_v = max(30, int((1.0 - center_y) * 1080 - 21))
-    margin_v = max(110, min(170, margin_v)) if is_vertical else max(85, min(125, margin_v))
+    margin_v = max(100, min(175, margin_v)) if is_vertical else max(60, min(145, margin_v))
     return round(ymin_r, 3), round(ymax_r, 3), margin_v
 
 

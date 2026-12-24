@@ -7,6 +7,9 @@ from fastapi.responses import FileResponse
 from src.core.config import settings
 from src.modules.shared.auth.dependencies import get_current_user
 from src.modules.creator.dubbing.schemas import (
+    DubbingBlurBoxSchema,
+    DubbingPreviewSourceRequest,
+    DubbingPreviewSourceResponse,
     DubbingTranscribeRequest,
     DubbingTranscribeResponse,
     DubbingTranslateRequest,
@@ -26,6 +29,26 @@ router = APIRouter(prefix="/dubbing", tags=["Creator - Vietsub & Dubbing"])
 
 def get_dubbing_service() -> DubbingService:
     return DubbingService()
+
+
+@router.post(
+    "/preview-source",
+    response_model=DubbingPreviewSourceResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Tải video từ link để xem trước trên giao diện và gợi ý khung che mờ",
+)
+async def preview_source_endpoint(
+    payload: DubbingPreviewSourceRequest,
+    current_user: dict = Depends(get_current_user),
+    service: DubbingService = Depends(get_dubbing_service),
+) -> DubbingPreviewSourceResponse:
+    try:
+        return await service.preview_source_video(payload)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Không thể tải video xem trước: {str(exc)}",
+        )
 
 
 @router.post(
@@ -263,5 +286,7 @@ async def download_file_endpoint(file_name: str):
 
 from src.modules.creator.dubbing.gemini_keys_router import gemini_keys_router
 from src.modules.creator.dubbing.groq_keys_router import groq_keys_router
+from src.modules.creator.dubbing.feedback_router import feedback_router
 router.include_router(gemini_keys_router)
 router.include_router(groq_keys_router)
+router.include_router(feedback_router)

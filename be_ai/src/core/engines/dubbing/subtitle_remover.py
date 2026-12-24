@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import logging
 from pathlib import Path
@@ -7,15 +8,11 @@ from typing import List, Dict, Any, Optional, Tuple
 from src.core.engines.dubbing.ocr_frame_streamer import compute_subtitle_band, get_cached_subtitle_box
 
 logger = logging.getLogger("subtitle_remover")
+_CJK_TEXT_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
 class SubtitleRemover:
-    """
-    Engine che mờ phụ đề gốc tiếng Trung bằng Soft Blur Strip (Dải mờ Gaussian chuẩn Reels).
-    - Tự động nhận diện tọa độ phụ đề gốc chuẩn xác 100% bằng phân tích mật độ chữ đáy màn hình.
-    - Dải mờ mỏng nhẹ, thanh thoát (7.5% - 9.0% chiều cao video), ôm khít nét chữ, không bị to đùng.
-    - Căn chữ Vietsub đè chuẩn xác 100% vào dải mờ, hòa quyện với bố cục cảnh phim.
-    """
+    """Engine che mờ phụ đề gốc bằng Soft Blur Strip & tự động định vị vùng chữ đáy khung hình."""
 
     @classmethod
     def detect_subtitle_region(
@@ -24,12 +21,7 @@ class SubtitleRemover:
         segments: Optional[List[Dict[str, Any]]] = None,
         sample_count: int = 20,
     ) -> Tuple[float, float, int]:
-        """
-        Nhận diện chính xác 100% tọa độ phụ đề gốc bằng Stroke Edge Density & Horizontal Morphology:
-        - Quét gradient Sobel-X để bắt trọn nét chữ, triệt tiêu 100% việc nhận diện nhầm áo trắng, tóc trắng, đĩa kim loại.
-        - Ưu tiên lấy mẫu đúng các khung hình có câu thoại đang nói (dựa vào segments Whisper).
-        - Trả về: (ymin_ratio, ymax_ratio, recommended_margin_v)
-        """
+        """Tự định vị tọa độ phụ đề (ymin_ratio, ymax_ratio, margin_v) bằng RapidOCR + Sobel-X."""
         if sample_count == 20:
             cached_box = get_cached_subtitle_box(video_path)
             if cached_box:
@@ -76,7 +68,8 @@ class SubtitleRemover:
             kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kw, 3))
             detected_boxes = []
 
-            # 1. ƯU TIÊN SỐ 1: Dùng RapidOCR định vị hộp chữ chuẩn xác 100% đến từng pixel
+            # 1. ƯU TIÊN SỐ 1: Dùng RapidOCR định vị hộp chữ (ưu tiên thuần chữ Hán để tránh text UI/biển hiệu)
+            cjk_boxes: List[Tuple[float, float]] = []
             try:
                 from src.core.engines.dubbing.video_ocr_engine import VideoOCREngine
                 ocr = VideoOCREngine.get_ocr()
@@ -94,8 +87,13 @@ class SubtitleRemover:
                                 b_bot = y_search_min + max(p[1] for p in box)
                                 bh = b_bot - b_top
                                 cx = x_search_min + (min(p[0] for p in box) + max(p[0] for p in box)) / 2.0
-                                if 0.018 <= bh / h <= 0.10 and abs(cx - w / 2.0) < w * 0.35:
-                                    detected_boxes.append((b_top, b_bot))
+                                if 0.018 <= bh / h <= 0.12 and abs(cx - w / 2.0) < w * 0.35:
+                                    if _CJK_TEXT_RE.search(txt):
+                                        cjk_boxes.append((b_top, b_bot))
+                                    else:
+                                        detected_boxes.append((b_top, b_bot))
+                if cjk_boxes:
+                    detected_boxes = cjk_boxes
             except Exception as ocr_err:
                 logger.debug(f"OCR định vị phụ đề không khả dụng ({ocr_err}), chuyển sang Sobel-X...")
 
@@ -158,12 +156,7 @@ class SubtitleRemover:
         tail_out: float = 0.35,
         merge_gap: float = 1.80,
     ) -> str:
-        """
-        Tạo biểu thức enable cho FFmpeg overlay khớp chuẩn xác thời gian xuất hiện:
-        - lead_in=0.85s: Bật dải mờ sớm 0.85s để triệt tiêu hoàn toàn hiện tượng lộ chữ gốc.
-        - tail_out=0.35s: Giữ dải mờ thêm 0.35s sau câu thoại để chữ gốc tắt hẳn mới hoàn trả video.
-        - merge_gap=1.80s: Nối liền các khoảng nghỉ đối thoại dưới 1.8s để dải mờ êm dịu, không chớp tắt.
-        """
+        """Tạo biểu thức enable cho FFmpeg overlay khớp thời gian thoại (bật sớm, tắt trễ, gộp nghỉ ngắn)."""
         if not segments:
             return ""
 

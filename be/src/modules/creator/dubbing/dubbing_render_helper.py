@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.core.config import settings
 from src.core.engines.dubbing.audio_aligner import DubbingAudioAligner
 from src.core.engines.dubbing.bgm_playlist_helper import prepare_bgm_playlist
-from src.core.engines.dubbing.subtitle_remover import SubtitleRemover
+from src.core.engines.dubbing.blur_box_helper import resolve_job_blur_config
 from src.core.engines.dubbing.translator import DubbingTranslator
 from src.core.engines.dubbing.video_mixer import DubbingVideoMixer
 from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
@@ -66,11 +66,19 @@ async def execute_render_pipeline(
     temp_dir = settings.TEMP_DIR / f"render_{job_id}"
     temp_dir.mkdir(parents=True, exist_ok=True)
     try:
-        local_video = await asyncio.to_thread(ensure_local_media_file, payload.video_url, temp_dir)
+        local_video = await asyncio.to_thread(ensure_local_media_file, payload.resolved_video_url or payload.video_url, temp_dir)
         segments_data = [s.model_dump() for s in payload.segments]
         orig_vid_dur = await asyncio.to_thread(DubbingVideoMixer.get_media_duration, local_video)
-        ymin_r, ymax_r, opt_margin_v = await asyncio.to_thread(
-            SubtitleRemover.detect_subtitle_region, local_video, segments_data
+        raw_boxes = [b.model_dump() for b in getattr(payload, "manual_blur_boxes", []) or []]
+        blur_r = int(getattr(payload, "blur_radius", 22) or 22)
+        remove_subtitles_box, opt_margin_v = await asyncio.to_thread(
+            resolve_job_blur_config,
+            local_video,
+            bool(payload.remove_subtitles),
+            str(getattr(payload, "blur_mode", "auto") or "auto"),
+            raw_boxes,
+            blur_r,
+            segments_data,
         )
 
         # Bước 1: Sinh TTS Offline (.pt) trong VRAMLeaseManager để xả Qwen3 trước & xả OmniVoice trước NVENC
@@ -92,11 +100,8 @@ async def execute_render_pipeline(
 
         # Bước 2: Remap 1 nguồn sự thật cho SRT/ASS và dải mờ Soft Blur
         final_segments = warp_map.remap_segments(segments_data) if (warp_map and not warp_map.is_identity) else segments_data
-        remove_subtitles_box = (
-            {"segments": final_segments, "ymin_ratio": ymin_r, "ymax_ratio": ymax_r}
-            if payload.remove_subtitles
-            else None
-        )
+        if remove_subtitles_box is not None:
+            remove_subtitles_box["segments"] = final_segments
 
         srt_path = str(settings.DUBBING_OUTPUT_DIR / f"sub_{job_id}.srt")
         ass_path = str(settings.DUBBING_OUTPUT_DIR / f"sub_{job_id}.ass")

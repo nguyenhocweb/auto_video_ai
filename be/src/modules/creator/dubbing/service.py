@@ -14,6 +14,9 @@ from src.modules.creator.dubbing.dubbing_render_helper import (
     resolve_source_for_transcribe,
 )
 from src.modules.creator.dubbing.schemas import (
+    DubbingBlurBoxSchema,
+    DubbingPreviewSourceRequest,
+    DubbingPreviewSourceResponse,
     DubbingTranscribeRequest,
     DubbingTranscribeResponse,
     DubbingTranslateRequest,
@@ -55,6 +58,9 @@ class DubbingService:
             "voice_profile_id": payload.voice_profile_id,
             "voice_name": payload.voice_name,
             "remove_subtitles": payload.remove_subtitles,
+            "blur_mode": payload.blur_mode,
+            "manual_blur_boxes": [b.model_dump() for b in payload.manual_blur_boxes],
+            "blur_radius": payload.blur_radius,
             "bgm_volume": payload.bgm_volume,
             "voice_volume": payload.voice_volume,
             "bgm_ids": list(payload.bgm_ids or []),
@@ -97,6 +103,31 @@ class DubbingService:
         queue_mgr = DubbingQueueManager.get_instance()
         job = await queue_mgr.retry_job(job_id, user_id)
         return DubbingJobResponse(**job) if job else None
+
+    async def preview_source_video(self, payload: DubbingPreviewSourceRequest) -> DubbingPreviewSourceResponse:
+        """Tải nhanh video về máy (cache /download/src_xxx.mp4) để giao diện phát trực tiếp & kéo thả khung mờ."""
+        from src.core.engines.dubbing.blur_box_helper import probe_video_meta
+
+        temp_dir = settings.TEMP_DIR / f"preview_{uuid.uuid4().hex[:8]}"
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            local_vid, vid_title, vid_cover, resolved_url = await resolve_source_for_transcribe(payload.video_url, temp_dir)
+            meta = await asyncio.to_thread(probe_video_meta, local_vid)
+            ymin_r, ymax_r, _mv = await asyncio.to_thread(SubtitleRemover.detect_subtitle_region, local_vid, None, 8)
+            suggested = [
+                DubbingBlurBoxSchema(xmin=0.06, ymin=round(ymin_r, 3), xmax=0.94, ymax=round(ymax_r, 3), blur_radius=22, always_on=True)
+            ]
+            return DubbingPreviewSourceResponse(
+                resolved_video_url=resolved_url or payload.video_url,
+                title=vid_title,
+                cover_url=vid_cover,
+                width=int(meta.get("width") or 0),
+                height=int(meta.get("height") or 0),
+                duration=float(meta.get("duration") or 0.0),
+                suggested_boxes=suggested,
+            )
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
     async def transcribe_video(self, payload: DubbingTranscribeRequest) -> DubbingTranscribeResponse:
         """Nhận diện lời thoại video gốc bằng Faster-Whisper (hỗ trợ cả link Douyin & MP4)."""
@@ -199,6 +230,7 @@ class DubbingService:
             "voice_preset": payload.voice_preset,
             "voice_profile_id": payload.voice_profile_id,
             "remove_subtitles": payload.remove_subtitles,
+            "blur_mode": payload.blur_mode,
             "bgm_volume": payload.bgm_volume,
             "voice_volume": payload.voice_volume,
             "bgm_ids": list(payload.bgm_ids or []),

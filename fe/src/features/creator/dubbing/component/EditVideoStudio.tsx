@@ -3,6 +3,7 @@
 import React from "react";
 import {
   FaBolt,
+  FaCloudDownloadAlt,
   FaEdit,
   FaLink,
   FaRegClipboard,
@@ -15,9 +16,11 @@ import { DubbingModeSelector } from "./DubbingModeSelector";
 import { EditVoiceAndAiConfigCard } from "./EditVoiceAndAiConfigCard";
 import { BgmMultiPlaylistPicker } from "./BgmMultiPlaylistPicker";
 import { InteractiveSubtitleWorkflow } from "./InteractiveSubtitleWorkflow";
+import { BlurRegionCanvasEditor } from "./BlurRegionCanvasEditor";
 
 export const EditVideoStudio: React.FC = () => {
   const s = useEditVideoStudioState();
+  const [previewVideoTime, setPreviewVideoTime] = React.useState(0);
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-5">
@@ -65,12 +68,21 @@ export const EditVideoStudio: React.FC = () => {
                 onChange={(e) => {
                   s.setVideoUrl(e.target.value);
                   s.setResolvedUrl("");
+                  s.blurState.clearPreviewState();
                 }}
                 placeholder="Dán link video (ví dụ: https://v.douyin.com/... hoặc https://.../video.mp4)"
                 className="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
               />
               {s.videoUrl && (
-                <button type="button" onClick={() => s.setVideoUrl("")} className="text-slate-400 hover:text-slate-600 ml-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    s.setVideoUrl("");
+                    s.setResolvedUrl("");
+                    s.blurState.clearPreviewState();
+                  }}
+                  className="text-slate-400 hover:text-slate-600 ml-2"
+                >
                   <FaTimes className="text-xs" />
                 </button>
               )}
@@ -82,8 +94,35 @@ export const EditVideoStudio: React.FC = () => {
                 <FaRegClipboard className="text-xs" /> Dán
               </button>
             </div>
+            <button
+              type="button"
+              onClick={s.handlePreviewVideo}
+              disabled={s.isBusy}
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 shadow-2xs disabled:opacity-50"
+            >
+              {s.isPreviewPending ? <FaSpinner className="animate-spin" /> : <FaCloudDownloadAlt />}
+              <span>Tải Video &amp; Kéo Khung</span>
+            </button>
           </div>
         </div>
+
+        {/* Trình phát xem trước video gốc & kéo thả khung che mờ trực tiếp */}
+        {(s.blurState.playableVideoUrl || s.blurState.isPreviewPending) && (
+          <BlurRegionCanvasEditor
+            playableVideoUrl={s.blurState.playableVideoUrl}
+            isLoadingVideo={s.blurState.isPreviewPending}
+            blurMode={s.blurState.blurMode}
+            removeSubtitles={s.removeSubtitles}
+            blurRadius={s.blurState.blurRadius}
+            boxes={s.blurState.manualBoxes}
+            selectedBoxId={s.blurState.selectedBoxId}
+            onSelectBox={s.blurState.setSelectedBoxId}
+            onAddBox={s.blurState.addNewBox}
+            onUpdateBox={s.blurState.updateBox}
+            onRemoveBox={s.blurState.removeBox}
+            onVideoTimeChange={setPreviewVideoTime}
+          />
+        )}
 
         {/* 2. Chọn chế độ Vietsub / Thuyết minh / Kết hợp cả 2 */}
         <DubbingModeSelector selectedMode={s.mode} onSelectMode={s.setMode} />
@@ -118,6 +157,8 @@ export const EditVideoStudio: React.FC = () => {
           onChangeOrigAudioVolume={s.setOrigAudioVolume}
           origAudioDuckVolume={s.origAudioDuckVolume}
           onChangeOrigAudioDuckVolume={s.setOrigAudioDuckVolume}
+          blurState={s.blurState}
+          currentVideoSec={previewVideoTime}
         />
 
         {/* 4. Chọn nhiều nhạc nền + Lặp đi lặp lại cho hết video */}

@@ -46,10 +46,11 @@ class VideoOCREngine:
 
     @classmethod
     def _compute_stroke_mask(cls, gray_crop: np.ndarray) -> np.ndarray:
-        """Trích xuất binary mask nét chữ phụ đề tương phản cao trong 0.2ms."""
-        bright = gray_crop > 175
-        grad = cv2.Sobel(gray_crop, cv2.CV_16S, 1, 1, ksize=3)
-        abs_grad = cv2.convertScaleAbs(grad)
+        """Trích xuất binary mask nét chữ phụ đề tương phản cao (hỗ trợ cả chữ trắng & chữ vàng/cam anime)."""
+        gx = cv2.convertScaleAbs(cv2.Sobel(gray_crop, cv2.CV_16S, 1, 0, ksize=3))
+        gy = cv2.convertScaleAbs(cv2.Sobel(gray_crop, cv2.CV_16S, 0, 1, ksize=3))
+        abs_grad = cv2.max(gx, gy)
+        bright = (gray_crop > 170) | ((gray_crop > 110) & (abs_grad > 72))
         return ((abs_grad > 55) & bright).astype(np.uint8)
 
     @classmethod

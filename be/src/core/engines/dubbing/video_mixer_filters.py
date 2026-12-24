@@ -53,17 +53,31 @@ def compose_video_filter_with_blur(
         parts.append(warp_map.build_setpts_filter(in_label="0:v", out_label="v_warp", target_fps=30))
         cur_label = "v_warp"
     if remove_subtitles_box:
+        from src.core.engines.dubbing.blur_box_helper import build_multi_blur_filter_chain
         from src.core.engines.dubbing.subtitle_remover import SubtitleRemover
 
-        parts.append(
-            SubtitleRemover.build_blur_filter_chain(
-                segments=remove_subtitles_box.get("segments"),
-                ymin_ratio=float(remove_subtitles_box.get("ymin_ratio", 0.840)),
-                ymax_ratio=float(remove_subtitles_box.get("ymax_ratio", 0.935)),
-                in_label=cur_label,
-                out_label="v_clean",
+        manual_boxes = remove_subtitles_box.get("boxes")
+        if manual_boxes:
+            parts.append(
+                build_multi_blur_filter_chain(
+                    boxes=manual_boxes,
+                    segments=remove_subtitles_box.get("segments"),
+                    default_blur_radius=int(remove_subtitles_box.get("blur_radius") or 22),
+                    in_label=cur_label,
+                    out_label="v_clean",
+                )
             )
-        )
+        else:
+            parts.append(
+                SubtitleRemover.build_blur_filter_chain(
+                    segments=remove_subtitles_box.get("segments"),
+                    ymin_ratio=float(remove_subtitles_box.get("ymin_ratio", 0.840)),
+                    ymax_ratio=float(remove_subtitles_box.get("ymax_ratio", 0.935)),
+                    blur_radius=int(remove_subtitles_box.get("blur_radius") or 22),
+                    in_label=cur_label,
+                    out_label="v_clean",
+                )
+            )
         cur_label = "v_clean"
     if vf_sub:
         parts.append(f"[{cur_label}]{vf_sub}[vout]")

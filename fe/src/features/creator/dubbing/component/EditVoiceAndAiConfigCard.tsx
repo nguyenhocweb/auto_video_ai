@@ -12,7 +12,10 @@ import { VoiceSource } from "../type/dubbing.type";
 import { useDubbingProfiles } from "../hook/useDubbingProfiles";
 import { LocalBrainStatusCard } from "@/src/features/creator/video/component/LocalBrainStatusCard";
 import { AdaptiveVideoSpeedToggle } from "./AdaptiveVideoSpeedToggle";
+import { OFFLINE_VOICE_PRESETS } from "../constants/voicePresets";
 import { OriginalAudioDuckingControl } from "./OriginalAudioDuckingControl";
+import { BlurBoxControlsPanel } from "./BlurBoxControlsPanel";
+import { useBlurOverlayState } from "../hook/useBlurOverlayState";
 
 interface EditVoiceAndAiConfigCardProps {
   showVoiceSection: boolean;
@@ -43,12 +46,9 @@ interface EditVoiceAndAiConfigCardProps {
   onChangeOrigAudioVolume: (v: number) => void;
   origAudioDuckVolume: number;
   onChangeOrigAudioDuckVolume: (v: number) => void;
+  blurState: ReturnType<typeof useBlurOverlayState>;
+  currentVideoSec?: number;
 }
-
-const PRESET_VOICES = [
-  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "Offline .pt • 0% mất tiếng", gender: "Nữ", desc: "OmniVoice cục bộ — truyền cảm, kể chuyện" },
-  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "Offline .pt • 0% mất tiếng", gender: "Nam", desc: "OmniVoice cục bộ — trầm ấm, review phim" },
-];
 
 export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> = ({
   showVoiceSection,
@@ -79,12 +79,14 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
   onChangeOrigAudioVolume,
   origAudioDuckVolume,
   onChangeOrigAudioDuckVolume,
+  blurState,
+  currentVideoSec,
 }) => {
   const { data: userProfiles } = useDubbingProfiles();
   const profileList = Array.isArray(userProfiles) ? userProfiles : [];
 
   const allVoices = [
-    ...PRESET_VOICES,
+    ...OFFLINE_VOICE_PRESETS,
     ...profileList.map((p: any) => {
       const pid = p.profile_id || p.id || "";
       const rawName = p.profile_name || p.name || `Hồ sơ #${pid.slice(-6)}`;
@@ -214,6 +216,25 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
               className="w-4 h-4 accent-blue-600 cursor-pointer shrink-0"
             />
           </label>
+
+          {removeSubtitles && (
+            <BlurBoxControlsPanel
+              blurMode={blurState.blurMode}
+              onChangeBlurMode={blurState.setBlurMode}
+              blurRadius={blurState.blurRadius}
+              onChangeBlurRadius={blurState.setBlurRadius}
+              boxes={blurState.manualBoxes}
+              selectedBoxId={blurState.selectedBoxId}
+              onSelectBox={blurState.setSelectedBoxId}
+              onAddBox={() => blurState.addNewBox()}
+              onApplyAiSuggestions={blurState.applyAiSuggestions}
+              onUpdateBox={blurState.updateBox}
+              onRemoveBox={blurState.removeBox}
+              onClearAll={blurState.clearAllBoxes}
+              hasPreviewLoaded={Boolean(blurState.playableVideoUrl)}
+              currentVideoSec={currentVideoSec}
+            />
+          )}
 
           {showSubOptions && (
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">

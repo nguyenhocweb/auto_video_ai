@@ -11,9 +11,12 @@ from src.modules.shared.cloudinary.service import FastCloudinaryService
 from src.core.engines.dubbing.transcriber import DubbingTranscriber
 from src.core.engines.dubbing.translator import DubbingTranslator
 from src.core.engines.dubbing.video_mixer import DubbingVideoMixer
-from src.core.engines.dubbing.subtitle_remover import SubtitleRemover
 from src.core.engines.dubbing.vram_lease_manager import VRAMLeaseManager
 from src.core.engines.dubbing.bgm_playlist_helper import prepare_bgm_playlist
+from src.core.engines.dubbing.blur_box_helper import (
+    resolve_cached_preview_video,
+    resolve_job_blur_config,
+)
 from src.modules.creator.dubbing.dubbing_render_helper import run_step5_dubbing_tts
 from src.modules.creator.dubbing.dubbing_media_fetcher import fetch_source_video_with_audio
 from src.modules.creator.dubbing.repository import DubbingMongoRepository
@@ -42,12 +45,18 @@ async def execute_dubbing_worker(
         )
         await notify_user(user_id, "DUBBING_PROGRESS", {"job_id": job_id, "step": "Đang bóc tách video...", "percent": 15})
 
-        local_video, title, cover_url = await fetch_source_video_with_audio(
-            job_id=job_id,
-            raw_url=payload_data.get("url", ""),
-            default_title=title,
-            temp_dir=temp_dir,
+        cached_src = resolve_cached_preview_video(
+            str(payload_data.get("resolved_video_url") or payload_data.get("url") or ""), temp_dir, job_id
         )
+        if cached_src:
+            local_video = cached_src
+        else:
+            local_video, title, cover_url = await fetch_source_video_with_audio(
+                job_id=job_id,
+                raw_url=payload_data.get("url", ""),
+                default_title=title,
+                temp_dir=temp_dir,
+            )
 
         await repo.update_progress(
             job_id=job_id, status="processing", progress_step="Đã tải video gốc. Bắt đầu nhận diện âm thanh...", progress_percent=25, title=title, cover_url=cover_url
@@ -69,14 +78,8 @@ async def execute_dubbing_worker(
         last_notify_ts = 0.0
 
         def notify_step(msg: str, pct: int, count: Optional[int] = None):
-            asyncio.run_coroutine_threadsafe(
-                repo.update_progress(job_id=job_id, status="processing", progress_step=msg, progress_percent=pct, segments_count=count),
-                loop,
-            )
-            asyncio.run_coroutine_threadsafe(
-                notify_user(user_id, "DUBBING_PROGRESS", {"job_id": job_id, "step": msg, "percent": pct, "status": "processing"}),
-                loop,
-            )
+            asyncio.run_coroutine_threadsafe(repo.update_progress(job_id=job_id, status="processing", progress_step=msg, progress_percent=pct, segments_count=count), loop)
+            asyncio.run_coroutine_threadsafe(notify_user(user_id, "DUBBING_PROGRESS", {"job_id": job_id, "step": msg, "percent": pct, "status": "processing"}), loop)
 
         def on_whisper_progress(cur_sec: int, total_sec: int, pct: int):
             nonlocal last_whisper_pct, last_notify_ts
@@ -138,18 +141,10 @@ async def execute_dubbing_worker(
         async with VRAMLeaseManager.lease(f"llm_brain:{job_id}", release_before=True, release_after=True):
             translated_segments = await asyncio.to_thread(
                 DubbingTranslator.translate_segments,
-                segments=segments_raw,
-                source_lang="zh-CN",
-                target_lang="vi",
-                progress_callback=on_trans_progress,
-                groq_keys=act_groq,
-                gemini_keys=act_gemini,
-                on_key_used=on_key_used,
-                video_title=title,
-                media_context=media_context,
-                translation_mode=trans_mode,
-                style_preset=style_preset,
-                for_dubbing=(mode in ("dubbing", "both")),
+                segments=segments_raw, source_lang="zh-CN", target_lang="vi", progress_callback=on_trans_progress,
+                groq_keys=act_groq, gemini_keys=act_gemini, on_key_used=on_key_used,
+                video_title=title, media_context=media_context, translation_mode=trans_mode,
+                style_preset=style_preset, for_dubbing=(mode in ("dubbing", "both")),
             )
 
         # Bước 3.5: Kiểm soát chất lượng bản dịch tự động (Automated QA Gate)
@@ -160,10 +155,16 @@ async def execute_dubbing_worker(
         voiceover_segments = [dict(s) for s in translated_segments]
         paced_segments = SubtitlePacer.pace_segments(translated_segments)
 
-        # Nhận diện vùng phụ đề gốc & thời lượng video thực tế trước khi sinh giọng + warp timeline
+        # Nhận diện vùng phụ đề gốc (hoặc khung thủ công) & warp trước khi sinh giọng + mix 1-Pass
         orig_vid_dur = await asyncio.to_thread(DubbingVideoMixer.get_media_duration, local_video)
-        ymin_r, ymax_r, opt_margin_v = await asyncio.to_thread(
-            SubtitleRemover.detect_subtitle_region, local_video, paced_segments
+        remove_subtitles_box, opt_margin_v = await asyncio.to_thread(
+            resolve_job_blur_config,
+            local_video,
+            bool(payload_data.get("remove_subtitles", True)),
+            str(payload_data.get("blur_mode") or "auto"),
+            payload_data.get("manual_blur_boxes"),
+            int(payload_data.get("blur_radius") or 22),
+            paced_segments,
         )
 
         # Bước 4 & 5: Sinh giọng thuyết minh tiếng Việt (+ tự tính TimelineWarpMap nếu bật giảm tốc video)
@@ -199,11 +200,8 @@ async def execute_dubbing_worker(
             margin_v=opt_margin_v,
         )
         video_for_mix = local_video
-        remove_subtitles_box = (
-            {"segments": final_paced_segments, "ymin_ratio": ymin_r, "ymax_ratio": ymax_r}
-            if payload_data.get("remove_subtitles", True)
-            else None
-        )
+        if remove_subtitles_box is not None:
+            remove_subtitles_box["segments"] = final_paced_segments
 
         # Bước 5.5: Chuẩn bị danh sách Nhạc nền (BGM Playlist) từ Kho Nhạc Nền (nếu user có chọn)
         bgm_ids = [str(b) for b in (payload_data.get("bgm_ids") or []) if b]
@@ -225,7 +223,7 @@ async def execute_dubbing_worker(
         )
         await notify_user(user_id, "DUBBING_PROGRESS", {"job_id": job_id, "step": "Đang render video thành phẩm & ghép phụ đề/âm thanh...", "percent": 90, "status": "processing"})
         rendered_mp4 = str(settings.DUBBING_OUTPUT_DIR / f"final_{job_id}.mp4")
-        async with VRAMLeaseManager.lease(f"ffmpeg_mix:{job_id}", release_before=True, release_after=False):
+        async with VRAMLeaseManager.lease(f"ffmpeg_mix:{job_id}", release_before=True, release_after=True):
             await asyncio.to_thread(
                 DubbingVideoMixer.mix_video,
                 video_path=video_for_mix,
