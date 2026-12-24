@@ -10,6 +10,7 @@ from src.core.engines.dubbing.english_leak_guard import (
     sanitize_english_artifacts_fast,
 )
 from src.core.engines.dubbing.glossary_rag_store import GlossaryRAGStore
+from src.core.engines.dubbing.global_consistency_checker import run_global_consistency_pass
 from src.core.engines.dubbing.local_llm_client import LocalLLMClient
 from src.core.utils.text_sanitizer import clean_subtitle_text, is_ai_boilerplate
 
@@ -17,6 +18,7 @@ logger = logging.getLogger("agent_critic")
 
 _EN_STRAY_RE = re.compile(r"\b(the|is|are|was|were|you|your|this|that|please|thank|subscribe)\b", re.I)
 _PUNCT_ONLY_RE = re.compile(r"^[\d\.\s\-\:\,\[\]\(\)\<\>\|\/，。！？、；：“”‘’（）~～\•\*\_]+$")
+_DANGLING_END_RE = re.compile(r"\b(?:nếu|vì|nhưng|khiến|rồi sẽ|hãy gọi|bị|bởi)\s*[.!]*$", re.I)
 
 
 class CriticAlignerAgent:
@@ -29,10 +31,10 @@ class CriticAlignerAgent:
 
     SYSTEM_PROMPT = (
         "Bạn là Tổng biên tập kịch bản thuyết minh review phim ngắn chuyên nghiệp. "
-        "Nhiệm vụ: VIẾT LẠI THẬT SÚC TÍCH các câu bị tràn độ dài (cắt 40-55% từ thừa, KHÔNG chỉ bỏ lắt nhắt 1-2 chữ) để BẮT BUỘC <= `max_w` từ, 100% tiếng Việt tự nhiên, giữ đúng ý chính. "
+        "Nhiệm vụ: (1) Nếu `draft_vi` bị cắt cụt/bỏ dở mệnh đề, dịch lại TRỌN VẸN câu từ `zh` bằng tiếng Việt tự nhiên; "
+        "(2) Nếu `draft_vi` quá dài (`cur_w > max_w`), VIẾT LẠI THẬT SÚC TÍCH (cắt từ thừa) sao cho <= `max_w` từ nhưng GIỮ TRỌN Ý CHÍNH & thuật ngữ đúng. "
         "Ví dụ chuẩn: "
         "(cur_w=18, max_w=8) 'vì vậy anh ta đặc biệt chọn trung tâm thành phố để phát trực tiếp toàn bộ mạng' -> 'Hắn chọn trung tâm livestream toàn mạng.'; "
-        "(cur_w=16, max_w=8) 'xem ra chuyên gia nói đúng, việc thức khuya chơi game ảnh hưởng đến sức khỏe' -> 'Chuyên gia nói đúng, thức khuya cày game hại thật.'; "
         "(cur_w=11, max_w=5) 'với cách này để tạo ra sự đe dọa mạnh mẽ' -> 'Nhằm răn đe cực gắt.'. "
         "TUYỆT ĐỐI KHÔNG bịa tên nhân vật lạ hay để sót tiếng Anh/Trung. "
         "Trả về duy nhất JSON: {\"fixes\": [{\"id\": 0, \"vi\": \"...\"}]}."
@@ -67,13 +69,17 @@ class CriticAlignerAgent:
         words = len(vi.split())
         wps = words / max(0.35, dur)
         if for_dubbing:
-            max_words = max(4, int(round(dur * 3.3)))
-            if words > max_words and wps > 3.7:
+            max_words = max(5, int(round(dur * 3.8)))
+            if words > max_words and wps > 4.1:
                 issues.append(f"Quá dài cho thuyết minh ({words}>{max_words} từ trong {dur:.1f}s), hãy cô đọng sắc gọn giữ đúng ý chính.")
         else:
             max_chars = max(26, int(round(dur * 25.0)))
             if len(vi) > max_chars:
                 issues.append(f"Quá dài ({len(vi)}>{max_chars} ký tự cho {dur:.1f}s), hãy rút gọn giữ nguyên ý.")
+
+        zh = str(seg.get("text_origin") or "").strip()
+        if _DANGLING_END_RE.search(vi) or (len(zh) >= 10 and words <= 3):
+            issues.append("Câu dịch bị cắt cụt/bỏ dở mệnh đề, hãy dịch trọn nghĩa dựa trên `zh`.")
 
         if _EN_STRAY_RE.search(vi) or has_excessive_english(vi):
             issues.append("Còn sót từ tiếng Anh chưa Việt hóa tự nhiên.")
@@ -126,14 +132,14 @@ class CriticAlignerAgent:
             if issues:
                 dur = float(item.get("duration") or max(0.8, float(item.get("end", 1.0)) - float(item.get("start", 0.0))))
                 wps = len(vi.split()) / max(0.35, dur)
-                is_sev = any("tiếng Anh" in iss or "Hán" in iss for iss in issues)
+                is_sev = any("tiếng Anh" in iss or "Hán" in iss or "cắt cụt" in iss for iss in issues)
                 flagged_items.append({
                     "list_idx": len(cleaned_list),
                     "id": int(item.get("id", idx)),
                     "zh": str(item.get("text_origin") or "").strip(),
                     "draft_vi": vi,
                     "cur_w": len(vi.split()),
-                    "max_w": max(4, int(round(dur * 3.1))),
+                    "max_w": max(5, int(round(dur * 3.7))),
                     "issues": issues,
                     "_prio": (1 if is_sev else 0, round(wps, 2)),
                     "_len_only": all("Quá dài" in iss for iss in issues),
@@ -150,9 +156,9 @@ class CriticAlignerAgent:
             and (pre_score < 8.6 or has_severe_flag or has_dub_overflow or len(flagged_items) > 4)
         )
         if should_invoke_llm_critic:
-            ordered = sorted(flagged_items, key=lambda x: x["_prio"], reverse=True)[:36]
-            for start in range(0, len(ordered), 6):
-                chunk_fl = ordered[start : start + 6]
+            ordered = sorted(flagged_items, key=lambda x: x["_prio"], reverse=True)[:16]
+            for start in range(0, len(ordered), 4):
+                chunk_fl = ordered[start : start + 4]
                 batch_for_llm = [
                     {
                         "id": local_idx,
@@ -172,7 +178,7 @@ class CriticAlignerAgent:
                     raw_obj = LocalLLMClient.chat_json(
                         system_prompt=cls.SYSTEM_PROMPT,
                         user_prompt="Viết lại súc tích từng câu theo đúng thứ tự id 0..N-1 (BẮT BUỘC <= max_w từ):\n" + json.dumps(payload, ensure_ascii=False),
-                        model=model, base_url=base_url, temperature=0.15, max_tokens=700, timeout=35.0,
+                        model=model, base_url=base_url, temperature=0.15, max_tokens=480, timeout=55.0,
                     )
                     fixes = (raw_obj or {}).get("fixes") if isinstance(raw_obj, dict) else raw_obj
                     if isinstance(fixes, list):
@@ -185,7 +191,12 @@ class CriticAlignerAgent:
                             old_vi = cleaned_list[fl["list_idx"]]["text_translated"]
                             if not new_vi or is_ai_boilerplate(new_vi) or new_vi == old_vi:
                                 continue
-                            if fl["_len_only"] and len(new_vi.split()) >= len(old_vi.split()):
+                            if _DANGLING_END_RE.search(new_vi) or (len(fl["zh"]) >= 10 and len(new_vi.split()) <= 3):
+                                continue
+                            matched_terms = store.retrieve_matching_terms([fl["zh"]], genre_id=genre_id, extra_locked=scene_bible.get("locked_terms"))
+                            if any(v.lower() in old_vi.lower() and v.lower() not in new_vi.lower() for v in matched_terms.values()):
+                                continue
+                            if fl["_len_only"] and (len(new_vi.split()) >= len(old_vi.split()) or len(new_vi.split()) < max(4, int(len(old_vi.split()) * 0.40))):
                                 continue
                             cleaned_list[fl["list_idx"]]["text_translated"] = new_vi
                             cleaned_list[fl["list_idx"]]["critic_refined"] = True
@@ -197,6 +208,16 @@ class CriticAlignerAgent:
             critic_fixed_count += rescue_english_leaks_sync(
                 cleaned_list, scene_bible=scene_bible, model=model, base_url=base_url, text_key="text_translated"
             )
+
+        critic_fixed_count += run_global_consistency_pass(
+            cleaned_list,
+            scene_bible=scene_bible,
+            rag_store=store,
+            series_key=scene_bible.get("series_key"),
+            enable_llm_refine=enable_llm_refine,
+            model=model,
+            base_url=base_url,
+        )
 
         cleaned_list = deduplicate_consecutive_segments(cleaned_list, text_key="text_translated", sim_threshold=82.0)
 

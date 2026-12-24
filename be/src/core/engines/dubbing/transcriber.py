@@ -55,8 +55,9 @@ class DubbingTranscriber:
     def release_model(cls) -> None:
         """Giải phóng toàn bộ Faster-Whisper khỏi GPU/RAM giữa các pha."""
         if cls._model_cache:
-            keys = list(cls._model_cache.keys())
+            keys, items = list(cls._model_cache.keys()), list(cls._model_cache.values())
             cls._model_cache.clear()
+            del items
             logger.info(f"Đã giải phóng model Faster-Whisper ({keys}) khỏi bộ nhớ.")
 
     @classmethod
@@ -190,12 +191,44 @@ class DubbingTranscriber:
                 logger.warning(f"Video OCR gặp sự cố ({err}), fallback sang ASR.")
                 return [], []
 
-        logger.info("Khởi chạy song song Video OCR và Faster-Whisper ASR (Dual-Stream)...")
+        logger.info("Khởi chạy song song Video OCR và SenseVoice/Whisper ASR (Dual-Stream)...")
         with ThreadPoolExecutor(max_workers=2) as pool:
             f_ocr = pool.submit(_ocr_worker)
-            f_asr = pool.submit(cls._run_whisper_asr, wav_path, language, model_size, min(beam_size, 2), make_sub_cb("asr"))
+            f_asr = pool.submit(cls._run_best_asr, wav_path, language, model_size, min(beam_size, 2), make_sub_cb("asr"))
             ocr_segs, top_captions = f_ocr.result()
             return ocr_segs, f_asr.result(), top_captions
+
+    @classmethod
+    def _run_best_asr(
+        cls,
+        wav_path: str,
+        language: str,
+        model_size: str,
+        beam_size: int,
+        progress_callback: Optional[Callable[[int, int, int], None]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Ưu tiên SenseVoice-Small offline (giữ nhịp & chống BGM), dự phòng Faster-Whisper `small`/`base`."""
+        from src.core.engines.dubbing.sensevoice_engine import SenseVoiceEngine
+        if SenseVoiceEngine.is_available():
+            try:
+                sv_raw = SenseVoiceEngine.transcribe(wav_path, language=language) or []
+                out = [
+                    {
+                        "id": i, "start": round(float(s.get("start") or 0.0), 2), "end": round(float(s.get("end") or 0.0), 2),
+                        "duration": round(float(s.get("duration") or max(0.2, float(s.get("end", 0)) - float(s.get("start", 0)))), 2),
+                        "text_origin": str(s.get("text_origin") or "").strip(), "text_translated": "",
+                    }
+                    for i, s in enumerate(sv_raw) if str(s.get("text_origin") or "").strip()
+                ]
+                if out:
+                    return out
+            finally:
+                SenseVoiceEngine.release_model()
+        eff_size = model_size
+        small_snaps = settings.HF_CACHE_DIR / "whisper" / "models--Systran--faster-whisper-small" / "snapshots"
+        if model_size == "base" and small_snaps.exists() and any(p.is_dir() for p in small_snaps.iterdir()):
+            eff_size = "small"
+        return cls._run_whisper_asr(wav_path, language, eff_size, beam_size, progress_callback)
 
     @classmethod
     def transcribe_with_context(
@@ -224,7 +257,7 @@ class DubbingTranscriber:
             else:
                 wav_path = cls.extract_audio_from_video(media_path) if is_video else media_path
                 temp_wav = wav_path if is_video else None
-                asr_segs = cls._run_whisper_asr(wav_path, language, model_size, beam_size, progress_callback)
+                asr_segs = cls._run_best_asr(wav_path, language, model_size, beam_size, progress_callback)
 
             if ocr_segs and asr_segs:
                 logger.info(f"Kích hoạt Multi-Modal Fusion: {len(ocr_segs)} OCR + {len(asr_segs)} ASR...")

@@ -5,7 +5,12 @@ from typing import Any, Callable, Dict, List, Optional
 
 from src.core.engines.dubbing.glossary_rag_store import GlossaryRAGStore
 from src.core.engines.dubbing.local_llm_client import LocalLLMClient
-from src.core.utils.text_sanitizer import clean_subtitle_text, is_ai_boilerplate, is_length_hallucination
+from src.core.engines.dubbing.scene_chunker import build_dynamic_scene_batches, format_running_summary
+from src.core.engines.dubbing.translator_response_parser import (
+    parse_batch_response,
+    sanitize_translated_line,
+    translate_single_plain_fallback,
+)
 
 logger = logging.getLogger("agent_translator")
 
@@ -21,32 +26,23 @@ class ScriptTranslatorAgent:
     BATCH_SIZE = 8
     SYSTEM_PROMPT = (
         "Bạn là Biên kịch phụ đề & thuyết minh người Việt bản ngữ. "
-        "Dịch 100% TIẾNG VIỆT THOÁT Ý, SÚC TÍCH theo khẩu ngữ tự nhiên đúng vai vế xưng hô; "
-        "cắt bỏ từ đệm rườm rà ('vì vậy', 'tại thời điểm đó', 'dứt lời', 'để tạo ra sự...') và TUÂN THỦ tối đa `max_w` từ (nếu có) để khớp nhịp đọc rõ ràng. "
-        "CHỈ dịch đúng câu gốc (prev_vi chỉ giữ mạch xưng hô, KHÔNG chép ý câu trước), TUYỆT ĐỐI KHÔNG bịa tên nhân vật lạ, KHÔNG sót chữ Trung/Anh. "
-        "Nếu câu gốc là rác BGM/follow hãy điền \"[SKIP]\". "
-        "BẮT BUỘC trả về JSON Object dạng: {\"translations\": [{\"id\": 0, \"vi\": \"...\"}]}."
+        "Dịch 100% TIẾNG VIỆT THOÁT Ý trọn vẹn cả câu theo khẩu ngữ tự nhiên (lược chủ ngữ nếu liền mạch, cấm từ đệm sáo). "
+        "TUYỆT ĐỐI KHÔNG chép lại dù chỉ 1 chữ Hán nào trong `vi`, KHÔNG cắt cụt mệnh đề hay bỏ dở câu (cấm 'nếu.', 'hãy gọi.'), khóa đúng `glossary`. "
+        "Giữ đúng vai vế trên câu gốc (女儿=Con gái, 儿子=Con trai, 陛下=Bệ hạ, 秘书=Thư ký, 老大=Sếp/Đại ca, 废话=nói nhảm) & linh hoạt Anh-Em/Mày-Tao/Ông-Tôi, CẤM 'Tôi-Bạn'. "
+        "Câu rác BGM/follow điền \"[SKIP]\". "
+        "Ví dụ JSON chuẩn: {\"translations\": [{\"id\": 0, \"vi\": \"Con gái à, ra ngoài ấm ức thì về với mẹ.\"}, {\"id\": 1, \"vi\": \"[SKIP]\"}]}."
     )
 
     @classmethod
     def _sanitize_translated_line(
-        cls, raw_val: str, zh_ref: str, matched_terms: Optional[Dict[str, str]] = None
+        cls,
+        raw_val: str,
+        zh_ref: str,
+        matched_terms: Optional[Dict[str, str]] = None,
+        reject_hanzi_leak: bool = True,
     ) -> str:
-        """Làm sạch câu dịch, lọc sót chữ Hán & boilerplate."""
-        val = raw_val.strip()
-        if not val:
-            return ""
-        if re.search(r"\[\s*SKIP\s*\]", val, re.I) or val.upper() == "SKIP":
-            return "[SKIP]"
-        if matched_terms and re.search(r"[\u4e00-\u9fff]", val):
-            for zh_k, vi_v in matched_terms.items():
-                if zh_k and zh_k in val and vi_v:
-                    val = val.replace(zh_k, f" {vi_v} ")
-        cleaned = re.sub(r"[\u4e00-\u9fff]", "", clean_subtitle_text(val))
-        cleaned = re.sub(r"\s+([,.!?;:])", r"\1", re.sub(r"\s+", " ", cleaned)).strip()
-        if cleaned and not is_ai_boilerplate(cleaned) and not is_length_hallucination(zh_ref, cleaned):
-            return cleaned
-        return ""
+        """Ủy quyền làm sạch câu dịch (từ chối sót Hán tự để kích hoạt dịch lại)."""
+        return sanitize_translated_line(raw_val, zh_ref, matched_terms, reject_hanzi_leak=reject_hanzi_leak)
 
     @classmethod
     def _parse_batch_response(
@@ -55,47 +51,8 @@ class ScriptTranslatorAgent:
         items: List[Dict[str, Any]],
         matched_terms: Optional[Dict[str, str]] = None,
     ) -> Dict[int, str]:
-        """Chuẩn hóa kết quả JSON (chấp nhận cả {'translations': [...]} và list/dict)."""
-        if isinstance(raw_obj, dict):
-            candidates = (
-                raw_obj.get("translations")
-                or raw_obj.get("items")
-                or raw_obj.get("lines")
-                or raw_obj.get("results")
-            )
-            if candidates is None and ("vi" in raw_obj or "text" in raw_obj):
-                candidates = [raw_obj]
-            elif candidates is None and all(str(k).isdigit() for k in raw_obj.keys()):
-                candidates = [{"id": int(k), "vi": v} for k, v in raw_obj.items()]
-        elif isinstance(raw_obj, list):
-            candidates = raw_obj
-        else:
-            candidates = None
-
-        if not isinstance(candidates, list):
-            return {}
-
-        zh_by_id = {int(it["id"]): str(it["zh"]) for it in items}
-        item_ids = [int(it["id"]) for it in items]
-        parsed: Dict[int, str] = {}
-        for pos_idx, entry in enumerate(candidates):
-            if not isinstance(entry, dict):
-                continue
-            try:
-                line_id = int(entry.get("id"))
-            except (TypeError, ValueError):
-                line_id = item_ids[pos_idx] if pos_idx < len(item_ids) else -1
-            if line_id not in zh_by_id and 0 <= line_id < len(item_ids) and len(candidates) == len(item_ids):
-                line_id = item_ids[line_id]
-            elif line_id not in zh_by_id and pos_idx < len(item_ids) and len(candidates) == len(item_ids):
-                line_id = item_ids[pos_idx]
-            if line_id not in zh_by_id:
-                continue
-            val = str(entry.get("vi") or entry.get("text") or "")
-            cleaned = cls._sanitize_translated_line(val, zh_by_id[line_id], matched_terms)
-            if cleaned:
-                parsed[line_id] = cleaned
-        return parsed
+        """Ủy quyền parse & chống lệch ID batch."""
+        return parse_batch_response(raw_obj, items, matched_terms=matched_terms, reject_hanzi_leak=True)
 
     @classmethod
     def _translate_chunk_call(
@@ -115,9 +72,10 @@ class ScriptTranslatorAgent:
                 "tone": scene_bible.get("tone", ""),
                 "pronouns": scene_bible.get("pronoun_rules", ""),
                 "style": scene_bible.get("style_instruction", ""),
+                "plot_context": scene_bible.get("running_summary", ""),
             },
-            "prev_vi": prev_lines[-3:],
-            "lookahead_zh_readonly": lookahead_zh[:2],
+            "prev_vi": prev_lines[-4:],
+            "lookahead_zh_readonly": lookahead_zh[:3],
             "glossary": matched_terms,
             "items": chunk_items,
             "output_format": "{\"translations\": [{\"id\": 0, \"vi\": \"bản dịch tự nhiên <= max_c ký tự\"}]}",
@@ -129,8 +87,8 @@ class ScriptTranslatorAgent:
             model=model,
             base_url=base_url,
             temperature=0.15,
-            max_tokens=min(360, max(160, len(chunk_items) * 38)),
-            timeout=45.0,
+            max_tokens=min(960, max(240, len(chunk_items) * 90)),
+            timeout=75.0,
         )
         return cls._parse_batch_response(raw_obj, chunk_items, matched_terms=matched_terms)
 
@@ -191,42 +149,16 @@ class ScriptTranslatorAgent:
 
     @classmethod
     def _translate_single_plain_fallback(
-        cls, item: Dict[str, Any], scene_bible: Dict[str, Any], prev_lines: List[str],
-        matched_terms: Dict[str, str], model: Optional[str], base_url: Optional[str],
+        cls,
+        item: Dict[str, Any],
+        scene_bible: Dict[str, Any],
+        prev_lines: List[str],
+        matched_terms: Dict[str, str],
+        model: Optional[str],
+        base_url: Optional[str],
     ) -> Dict[int, str]:
-        """Dự phòng khi Local LLM lỗi cú pháp JSON ở câu đơn: gọi text thuần 1 dòng."""
-        zh_ref, line_id = str(item.get("zh") or "").strip(), int(item["id"])
-        if not zh_ref:
-            return {}
-        prompt = (
-            f"Bối cảnh: {scene_bible.get('genre', '')} | Xưng hô: {scene_bible.get('pronoun_rules', '')}\n"
-            f"Câu trước: {prev_lines[-2:]} | Từ điển: {matched_terms}\n"
-            f"Dịch khẩu ngữ tiếng Việt tự nhiên (<= {item.get('max_c', 40)} ký tự), CHỈ 1 dòng, KHÔNG JSON:\n{zh_ref}"
-        )
-        try:
-            raw = LocalLLMClient.chat_completion(
-                system_prompt="Bạn là biên kịch Vietsub bản ngữ. Chỉ trả đúng 1 dòng tiếng Việt tự nhiên.",
-                user_prompt=prompt, model=model, base_url=base_url,
-                temperature=0.1, max_tokens=120, json_mode=False, timeout=25.0,
-            )
-        except (ConnectionError, ConnectionRefusedError):
-            raise
-        except Exception:
-            return {}
-
-        cleaned_raw = LocalLLMClient.strip_thinking_tags(raw)
-        if '"vi"' in cleaned_raw or '"translations"' in cleaned_raw:
-            try:
-                rescued = cls._parse_batch_response(
-                    LocalLLMClient.extract_json_payload(cleaned_raw), [item], matched_terms=matched_terms
-                )
-                if rescued:
-                    return rescued
-            except Exception:
-                pass
-        first_line = re.sub(r"^(?:vi|dịch|trả lời)\s*:\s*", "", (cleaned_raw.splitlines() or [""])[0].strip(), flags=re.I)
-        cleaned = cls._sanitize_translated_line(first_line.strip().strip('"').strip("'"), zh_ref, matched_terms)
-        return {line_id: cleaned} if cleaned else {}
+        """Ủy quyền dịch dự phòng câu đơn."""
+        return translate_single_plain_fallback(item, scene_bible, prev_lines, matched_terms, model, base_url)
 
     @classmethod
     def translate_segments(
@@ -252,40 +184,68 @@ class ScriptTranslatorAgent:
         drafts: List[Dict[str, Any]] = [dict(s) for s in segments]
         recent_pairs: List[tuple[str, str]] = []
         total = len(drafts)
-        eff_batch = 5 if (batch_size == cls.BATCH_SIZE and LocalLLMClient.is_slow_inprocess_active(base_url)) else max(1, batch_size)
+        slow_mode = LocalLLMClient.is_slow_inprocess_active(base_url)
+        eff_max = 5 if (batch_size == cls.BATCH_SIZE and slow_mode) else max(1, min(batch_size, 8))
+        batches = build_dynamic_scene_batches(
+            drafts,
+            chapters=scene_bible.get("chapters"),
+            min_batch=min(4, eff_max),
+            target_batch=min(6, eff_max),
+            max_batch=eff_max,
+        )
+        prev_chapter_summaries: List[str] = []
+        last_ch_idx: Optional[int] = None
 
-        for start in range(0, total, eff_batch):
-            end = min(total, start + eff_batch)
+        for start, end, ch_meta in batches:
+            ch_idx = int(ch_meta.get("chapter_idx", 0))
+            if last_ch_idx is not None and ch_idx != last_ch_idx:
+                prev_ch = next((c for c in (scene_bible.get("chapters") or []) if int(c.get("chapter_idx", -1)) == last_ch_idx), None)
+                if prev_ch and prev_ch.get("summary"):
+                    prev_chapter_summaries.append(str(prev_ch["summary"]))
+            last_ch_idx = ch_idx
+
             batch_slice = drafts[start:end]
             chunk_items: List[Dict[str, Any]] = []
             batch_zh: List[str] = []
 
-            for seg in batch_slice:
+            for local_idx, seg in enumerate(batch_slice):
                 zh = str(seg.get("text_origin") or "").strip()
                 dur = float(seg.get("duration") or max(0.8, float(seg.get("end", 1.0)) - float(seg.get("start", 0.0))))
                 it_obj: Dict[str, Any] = {
-                    "id": int(seg.get("id", start)), "spk": str(seg.get("speaker_cue") or seg.get("speaker_id") or "S0"),
-                    "dur": round(dur, 2), "max_c": max(14, int(round(dur * (15.5 if for_dubbing else 19.0)))), "zh": zh,
+                    "id": local_idx, "spk": str(seg.get("speaker_cue") or seg.get("speaker_id") or "S0"),
+                    "dur": round(dur, 2), "max_c": max(24, int(round(dur * (21.0 if for_dubbing else 24.0)))), "zh": zh,
                 }
                 if for_dubbing:
-                    it_obj["max_w"] = max(3, int(round(dur * 3.2)))
+                    it_obj["max_w"] = max(5, int(round(dur * 3.9)))
                 chunk_items.append(it_obj)
                 batch_zh.append(zh)
 
-            lookahead_zh = [str(drafts[j].get("text_origin") or "").strip() for j in range(end, min(total, end + 2))]
+            lookahead_zh = [str(drafts[j].get("text_origin") or "").strip() for j in range(end, min(total, end + 3))]
             matched_terms = store.retrieve_matching_terms(batch_zh, genre_id=genre_id, series_key=series_key, extra_locked=locked_terms)
-            prev_win = recent_pairs[-3:]
+            prev_win = recent_pairs[-4:]
+            batch_bible = dict(scene_bible)
+            if ch_meta.get("pronoun_rules"):
+                batch_bible["pronoun_rules"] = ch_meta["pronoun_rules"]
+            batch_bible["running_summary"] = format_running_summary(
+                str(scene_bible.get("global_plot_arc") or ""),
+                prev_chapter_summaries,
+                str(ch_meta.get("summary") or ""),
+                prev_win,
+            )
             translated_map = cls._translate_with_bisect(
-                chunk_items=chunk_items, scene_bible=scene_bible, prev_lines=[p[1] for p in prev_win],
+                chunk_items=chunk_items, scene_bible=batch_bible, prev_lines=[p[1] for p in prev_win],
                 lookahead_zh=lookahead_zh, matched_terms=matched_terms, model=model, base_url=base_url,
             )
 
             for item, seg in zip(chunk_items, batch_slice):
-                sid = int(seg.get("id", 0))
-                vi = translated_map.get(sid, "")
-                if vi and vi != "[SKIP]" and any(p_vi.lower() == vi.lower() and p_zh != item["zh"] for p_zh, p_vi in prev_win):
-                    rescued = cls._translate_single_plain_fallback(item, scene_bible, [], matched_terms, model, base_url)
-                    vi = rescued.get(sid) or vi
+                lid = int(item["id"])
+                vi = translated_map.get(lid, "")
+                if not vi and item["zh"]:
+                    rescued = cls._translate_single_plain_fallback(item, batch_bible, [p[1] for p in prev_win], matched_terms, model, base_url)
+                    vi = rescued.get(lid, "")
+                elif vi and vi != "[SKIP]" and any(p_vi.lower() == vi.lower() and p_zh != item["zh"] for p_zh, p_vi in prev_win):
+                    rescued = cls._translate_single_plain_fallback(item, batch_bible, [], matched_terms, model, base_url)
+                    vi = rescued.get(lid) or vi
                 seg["text_translated"] = vi
                 if vi and vi != "[SKIP]":
                     recent_pairs.append((item["zh"], vi))

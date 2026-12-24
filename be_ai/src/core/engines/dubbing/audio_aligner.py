@@ -175,9 +175,7 @@ class DubbingAudioAligner:
                 s_sec, e_sec = float(seg["start"]), float(seg["end"])
                 if len(raw_txt) <= 1 and (e_sec - s_sec) < 0.35:
                     continue
-                valid_items.append(
-                    {"orig_idx": idx, "seg_id": seg.get("id", idx), "start": s_sec, "end": e_sec, "text": raw_txt}
-                )
+                valid_items.append({"orig_idx": idx, "seg_id": seg.get("id", idx), "start": s_sec, "end": e_sec, "text": raw_txt})
 
             valid_items = coalesce_voiceover_segments(valid_items)
             total_cnt = len(valid_items)
@@ -187,8 +185,9 @@ class DubbingAudioAligner:
                 )
                 return out, None
 
-            # Pha 1: Nạp OmniVoice + file .pt cục bộ (Hoài My / Nam Minh / Profile cá nhân) và tổng hợp toàn bộ khối thoại
+            # Pha 1: Nạp OmniVoice + file .pt cục bộ và tổng hợp toàn bộ khối thoại
             trained_model, trained_prompt = await load_omnivoice_profile(voice_profile_id, target_voice)
+            has_profile_prompt = bool(trained_prompt)
             raw_files = await synth_offline_batch(
                 aligner_cls=cls,
                 trained_model=trained_model,
@@ -200,6 +199,7 @@ class DubbingAudioAligner:
                 safe_min_vspd=safe_min_vspd,
                 progress_callback=progress_callback,
             )
+            trained_model = trained_prompt = None
 
             # Pha 1.75: Tính TimelineWarpMap nếu bật chế độ tự giảm tốc độ video
             warp_map: Optional[TimelineWarpMap] = None
@@ -285,7 +285,7 @@ class DubbingAudioAligner:
                 assemble_master_track_numpy, placements, int(effective_total_dur * 1000), output_track_path
             )
 
-            if trained_prompt and voice_profile_id:
+            if has_profile_prompt and voice_profile_id:
                 try:
                     from src.modules.shared.voice.repository_mongo import VoiceMongoRepository
                     await VoiceMongoRepository().increment_profile_usage(str(voice_profile_id))

@@ -1,9 +1,8 @@
-import json
 import logging
 from typing import Any, Dict, List, Optional
 
 from src.core.engines.dubbing.glossary_rag_store import GlossaryRAGStore
-from src.core.engines.dubbing.local_llm_client import LocalLLMClient
+from src.core.engines.dubbing.story_chapter_planner import build_global_story_bible
 
 logger = logging.getLogger("agent_planner")
 
@@ -20,6 +19,7 @@ class ScenePlannerAgent:
     SYSTEM_PROMPT = (
         "Bạn là Đạo diễn Kịch bản & Biên tập Phim ngắn Trung-Việt. "
         "Phân tích trích đoạn thoại, tiêu đề và gợi ý giọng nói để lập hồ sơ ngữ cảnh SceneBible. "
+        "`pronoun_rules` CHỈ ghi quy tắc vai vế ngắn gọn khớp đúng giới tính/xưng hô thực tế trong `dialogue_sample` (VD: Mẹ-Con, Anh-Em, Sếp-Em, Mày-Tao khi gắt), TUYỆT ĐỐI KHÔNG tự bịa 'con trai' hoặc nhãn mâu thuẫn câu gốc. "
         "CHỈ trả về JSON Object hợp lệ, không giải thích dài dòng."
     )
 
@@ -83,74 +83,19 @@ class ScenePlannerAgent:
         if not all_texts:
             return base_bible
 
-        sample_lines = [
-            {
-                "id": idx,
-                "spk": str(seg.get("speaker_cue") or seg.get("speaker_id") or "S0"),
-                "zh": str(seg.get("text_origin") or "").strip(),
-            }
-            for idx, seg in enumerate(segments[:12])
-            if str(seg.get("text_origin") or "").strip()
-        ]
-        user_payload = {
-            "title": (video_title or "").strip(),
-            "top_captions": top_captions[:4],
-            "speakers": ((media_context or {}).get("speakers") or {}).get("profiles") or {},
-            "heuristic_genre": base_bible["genre"],
-            "known_terms": rag_terms,
-            "dialogue_sample": sample_lines,
-            "required_schema": {
-                "genre": "tên thể loại tiếng Việt",
-                "tone": "giọng điệu chủ đạo (vd: hài hước, kịch tính, lạnh lùng)",
-                "characters": {"S0": "vai vế/giới tính nhân vật S0"},
-                "pronoun_rules": "quy tắc xưng hô cụ thể giữa các nhân vật bằng tiếng Việt",
-                "locked_terms": {"từ_hán_tên_riêng": "từ_dịch_khóa_nhất_quán"},
-            },
-        }
-        user_prompt = (
-            "Phân tích dữ liệu sau và xuất duy nhất JSON Object theo `required_schema`:\n"
-            + json.dumps(user_payload, ensure_ascii=False)
-        )
-
         try:
-            parsed = LocalLLMClient.chat_json(
-                system_prompt=cls.SYSTEM_PROMPT,
-                user_prompt=user_prompt,
+            return build_global_story_bible(
+                segments=segments,
+                video_title=video_title,
+                base_bible=base_bible,
+                top_captions=top_captions,
+                speakers=((media_context or {}).get("speakers") or {}).get("profiles") or {},
+                rag_store=store,
+                series_key=series_key,
                 model=model,
                 base_url=base_url,
-                temperature=0.1,
-                max_tokens=280,
-                timeout=35.0,
             )
-            if not isinstance(parsed, dict):
-                return base_bible
-
-            merged = dict(base_bible)
-            for key in ("genre", "tone", "pronoun_rules"):
-                val = str(parsed.get(key) or "").strip()
-                if val:
-                    merged[key] = val
-            if isinstance(parsed.get("characters"), dict) and parsed["characters"]:
-                merged["characters"] = parsed["characters"]
-            llm_terms = parsed.get("locked_terms")
-            if isinstance(llm_terms, dict):
-                merged_terms = dict(rag_terms)
-                for zh, vi in llm_terms.items():
-                    if isinstance(zh, str) and isinstance(vi, str) and zh.strip() and vi.strip():
-                        merged_terms[zh.strip()] = vi.strip()
-                merged["locked_terms"] = merged_terms
-
-            merged["planner_source"] = "local_llm"
-            if series_key:
-                store.save_series_memory(
-                    series_key=series_key,
-                    genre=merged["genre"],
-                    pronoun_rules=merged["pronoun_rules"],
-                    characters=merged["characters"],
-                    locked_terms=merged["locked_terms"],
-                )
-            return merged
-        except OSError:
+        except (ConnectionError, ConnectionRefusedError):
             raise
         except Exception as exc:
             logger.warning(f"Planner Agent dùng fallback heuristic do lỗi parse/LLM nhẹ: {exc}")

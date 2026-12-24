@@ -108,6 +108,33 @@ class VRAMLeaseManager:
             }
 
     @classmethod
+    def release_torch_module_tree(cls, model_ref: Any) -> None:
+        """Gỡ hook và tham chiếu tensor PyTorch trước khi gc để thu hồi VRAM tối đa."""
+        if model_ref is None:
+            return
+        try:
+            from accelerate.hooks import remove_hook_from_module
+            remove_hook_from_module(model_ref, recurse=True)
+        except Exception:
+            pass
+        modules_fn = getattr(model_ref, "modules", None)
+        if callable(modules_fn):
+            try:
+                for mod in list(modules_fn()):
+                    for attr in ("_parameters", "_buffers", "_modules"):
+                        bucket = getattr(mod, attr, None)
+                        if isinstance(bucket, dict):
+                            bucket.clear()
+            except Exception:
+                pass
+        for inner_attr in ("model", "vocoder", "text_tokenizer"):
+            if hasattr(model_ref, inner_attr):
+                try:
+                    setattr(model_ref, inner_attr, None)
+                except Exception:
+                    pass
+
+    @classmethod
     def purge_torch_vram(cls) -> None:
         """Thu gom rác Python và ép PyTorch trả vùng nhớ CUDA chưa sử dụng."""
         gc.collect()

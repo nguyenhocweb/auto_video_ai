@@ -24,6 +24,14 @@ class LocalLLMClient:
 
     _releaser_registered: bool = False
     _ollama_skip_until: float = 0.0
+    _last_endpoint_url: str = ""
+
+    @classmethod
+    def get_active_endpoint_url(cls, base_url: Optional[str] = None) -> str:
+        """Trả về URL endpoint thực tế vừa gọi (managed llama-server port 11435 hoặc base_url cấu hình)."""
+        if cls._last_endpoint_url:
+            return cls._last_endpoint_url
+        return cls.get_base_url(base_url)
 
     @classmethod
     def _ensure_releaser_registered(cls) -> None:
@@ -78,13 +86,14 @@ class LocalLLMClient:
                         if isinstance(m, dict)
                     ]
                     if models:
+                        cls._ollama_skip_until = 0.0
                         return {"online": True, "endpoint": probe, "models": models}
                     continue
             except Exception:
                 continue
 
         if ":11434" in cls.get_base_url(base_url):
-            cls._ollama_skip_until = time.time() + 600.0
+            cls._ollama_skip_until = time.time() + 3600.0
 
         try:
             from src.core.engines.dubbing.local_llm_runner import LocalLLMRunner
@@ -222,11 +231,13 @@ class LocalLLMClient:
                 if json_mode:
                     payload["format"] = "json"
                 try:
-                    res = cls._post_json(f"{cls._ollama_root(base_url)}/api/chat", payload, timeout=timeout)
+                    chat_ep = f"{cls._ollama_root(base_url)}/api/chat"
+                    cls._last_endpoint_url = chat_ep
+                    res = cls._post_json(chat_ep, payload, timeout=timeout)
                     msg = res.get("message") or {}
                     return str(msg.get("content") or res.get("response") or "").strip()
                 except OSError:
-                    cls._ollama_skip_until = time.time() + 600.0
+                    cls._ollama_skip_until = time.time() + 3600.0
             fb_out = cls._fallback_local_runner(system_prompt, user_prompt, temperature, max_tokens, ctx_size)
             if fb_out is not None:
                 return fb_out
@@ -238,6 +249,7 @@ class LocalLLMClient:
 
         eff_openai_base = managed_base_url or cls.get_base_url(base_url)
         openai_url = f"{eff_openai_base}/chat/completions"
+        cls._last_endpoint_url = eff_openai_base
         oai_payload: Dict[str, Any] = {
             "model": target_model,
             "temperature": temperature,

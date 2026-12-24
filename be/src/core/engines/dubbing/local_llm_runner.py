@@ -8,6 +8,12 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from src.core.engines.dubbing.local_llm_vram_helper import (
+    build_llama_server_cmd,
+    compute_safe_ngl_and_ctx,
+    detect_nvidia_vulkan_device,
+)
+
 logger = logging.getLogger("local_llm_runner")
 
 
@@ -31,14 +37,14 @@ class LocalLLMRunner:
 
     @classmethod
     def find_gguf_model(cls) -> Optional[Path]:
-        """Tìm file .gguf hợp lệ trong D:\\video_ai_models."""
-        if cls.DEFAULT_GGUF.exists() and cls.DEFAULT_GGUF.stat().st_size > 100_000_000:
-            return cls.DEFAULT_GGUF
-        if cls.DEFAULT_MODELS_DIR.exists():
-            for p in cls.DEFAULT_MODELS_DIR.glob("*.gguf"):
-                if p.stat().st_size > 100_000_000:
-                    return p
-        return None
+        """Ưu tiên GGUF đã fine-tune (`Qwen3-4B-Vietsub*.gguf`), sau đó tới bản gốc."""
+        d = cls.DEFAULT_MODELS_DIR
+        if not d.exists():
+            return None
+        pros = sorted((p for p in d.glob("Qwen3-4B-Vietsub*.gguf") if p.stat().st_size > 100_000_000), key=lambda p: p.stat().st_mtime, reverse=True)
+        if pros:
+            return pros[0]
+        return cls.DEFAULT_GGUF if cls.DEFAULT_GGUF.exists() and cls.DEFAULT_GGUF.stat().st_size > 100_000_000 else next((p for p in d.glob("*.gguf") if p.stat().st_size > 100_000_000), None)
 
     @classmethod
     def has_managed_llama_server(cls) -> bool:
@@ -47,16 +53,7 @@ class LocalLLMRunner:
     @classmethod
     def _detect_nvidia_vulkan_device(cls) -> Optional[str]:
         """Chọn đúng GPU rời NVIDIA (tránh llama-server bốc nhầm Intel Iris Xe Vulkan0)."""
-        try:
-            res = subprocess.run([str(cls.DEFAULT_LLAMA_EXE), "--list-devices"], capture_output=True, text=True, timeout=5)
-            for line in (res.stdout + "\n" + res.stderr).splitlines():
-                if "nvidia" in line.lower() and ":" in line:
-                    dev = line.split(":", 1)[0].strip()
-                    if dev:
-                        return dev
-        except Exception:
-            pass
-        return None
+        return detect_nvidia_vulkan_device(cls.DEFAULT_LLAMA_EXE)
 
     @classmethod
     def get_managed_server_url(cls) -> str:
@@ -72,19 +69,13 @@ class LocalLLMRunner:
 
     @classmethod
     def _compute_safe_ngl(cls) -> int:
-        """Tự tính số layer GPU vừa khít VRAM trống qua nvidia-smi (0.05s, không tạo CUDA context thừa)."""
-        try:
-            res = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=3)
-            if res.returncode == 0:
-                free_mb = float((res.stdout.strip().splitlines() or ["0"])[0].strip())
-                return 99 if free_mb >= 3550 else max(8, min(22, int((free_mb - 750) / 72)))
-        except Exception:
-            pass
-        return 18
+        """Tự tính số layer GPU an toàn chống tràn Shared GPU Memory trên card 4GB."""
+        ngl, _ctx, _free = compute_safe_ngl_and_ctx()
+        return ngl
 
     @classmethod
     def ensure_managed_llama_server(cls, port: int = 11435, ctx_size: int = 4096) -> bool:
-        """Khởi động llama-server.exe cổng riêng + tự chống tràn VRAM + tắt thinking Qwen3."""
+        """Khởi động llama-server.exe cổng riêng + KV cache q8_0 chống tràn VRAM WDDM + tắt thinking Qwen3."""
         gguf = cls.find_gguf_model()
         if not cls.DEFAULT_LLAMA_EXE.exists() or gguf is None:
             return False
@@ -92,16 +83,13 @@ class LocalLLMRunner:
             return True
         chosen_port = cls._pick_free_port(port)
         cls._llama_port = chosen_port
-        ngl = cls._compute_safe_ngl()
-        cmd = [
-            str(cls.DEFAULT_LLAMA_EXE), "-m", str(gguf), "--host", "127.0.0.1",
-            "--port", str(chosen_port), "-c", str(min(ctx_size, 2560)), "-ngl", str(ngl),
-            "-np", "1", "-fa", "on", "--reasoning", "off", "--reasoning-budget", "0",
-        ]
+        ngl, eff_ctx, free_mb = compute_safe_ngl_and_ctx(ctx_size)
         nv_dev = cls._detect_nvidia_vulkan_device()
-        if nv_dev:
-            cmd.extend(["-dev", nv_dev, "-sm", "none"])
-        logger.info(f"[LocalLLMRunner] Khởi động llama-server ({nv_dev or 'auto'}, ngl={ngl}) port={chosen_port}...")
+        cmd = build_llama_server_cmd(cls.DEFAULT_LLAMA_EXE, gguf, chosen_port, eff_ctx, ngl, nv_dev)
+        logger.info(
+            f"[LocalLLMRunner] Khởi động llama-server ({nv_dev or 'auto'}, ngl={ngl}, ctx={eff_ctx}, "
+            f"free_vram={free_mb if free_mb is not None else 'n/a'}MiB) port={chosen_port}..."
+        )
         cls._llama_proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             if cls._llama_proc.poll() is not None:

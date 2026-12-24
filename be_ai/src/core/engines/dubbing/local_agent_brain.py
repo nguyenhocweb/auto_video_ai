@@ -70,6 +70,8 @@ class LocalAgentBrain:
                 model=model,
                 base_url=base_url,
             )
+            if series_key:
+                scene_bible["series_key"] = series_key
 
             drafts = ScriptTranslatorAgent.translate_segments(
                 segments=filtered_segments,
@@ -92,7 +94,7 @@ class LocalAgentBrain:
                 for_dubbing=for_dubbing,
             )
         except OSError as conn_err:
-            target = LocalLLMClient.get_base_url(base_url)
+            target = LocalLLMClient.get_active_endpoint_url(base_url)
             raise RuntimeError(
                 f"Không thể kết nối Local LLM Brain tại {target} ({conn_err}). "
                 "Vui lòng mở Ollama hoặc llama-server trên máy trước khi chạy!"

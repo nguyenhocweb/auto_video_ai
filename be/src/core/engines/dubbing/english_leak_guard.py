@@ -11,7 +11,7 @@ _VI_DIACRITIC_RE = re.compile(
     r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
     r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]"
 )
-_EN_HONORIFIC_RE = re.compile(r"\b(?:Mr|Mrs|Ms)\.\s*", re.IGNORECASE)
+_EN_HONORIFIC_RE = re.compile(r"\b(?:Mr|Mrs|Ms|Miss)\.?\s*", re.IGNORECASE)
 _EN_COMMON_LEAK_RE = re.compile(
     r"\b(?:chump|everything|something|nothing|anything|someone|everyone|anyone|actually|literally|"
     r"suddenly|probably|definitely|however|because|although|already|anymore|forever|together|"
@@ -135,11 +135,15 @@ def deduplicate_consecutive_segments(
         prev_txt = str(prev.get(text_key) or "").strip()
         n_prev = _normalize_dedup_key(prev_txt)
         n_cur = _normalize_dedup_key(cur_txt)
+        prev_zh = str(prev.get("text_origin") or "").strip()
+        cur_zh = str(cur.get("text_origin") or "").strip()
+        distinct_origins = bool(prev_zh and cur_zh and fuzz.ratio(prev_zh, cur_zh) < 55.0)
         gap = float(cur.get("start", 0.0)) - float(prev.get("end", 0.0))
 
-        is_exact = bool(n_prev and n_prev == n_cur and gap <= 4.0)
+        is_exact = bool(not distinct_origins and n_prev and n_prev == n_cur and gap <= 4.0)
         is_near = bool(
-            n_prev
+            not distinct_origins
+            and n_prev
             and n_cur
             and len(n_prev) >= 6
             and gap <= 2.5
@@ -202,8 +206,11 @@ def rescue_english_leaks_sync(
         "CHỈ bám sát nội dung gốc, TUYỆT ĐỐI KHÔNG bịa tên nhân vật lạ và KHÔNG còn từ/cụm tiếng Anh nào. "
         "Trả về DUY NHẤT JSON: {\"items\": [{\"id\": <id>, \"vi\": \"...\"}]}"
     )
+    safe_bible = dict(scene_bible or {})
+    if isinstance(safe_bible.get("locked_terms"), dict):
+        safe_bible["locked_terms"] = {k: v for k, v in safe_bible["locked_terms"].items() if not has_excessive_english(str(v))}
     usr_prompt = (
-        f"Bối cảnh: {json.dumps(scene_bible or {}, ensure_ascii=False)}\n"
+        f"Bối cảnh: {json.dumps(safe_bible, ensure_ascii=False)}\n"
         f"Danh sách cần chuyển sang 100% tiếng Việt:\n{json.dumps(payload, ensure_ascii=False)}"
     )
     try:
@@ -214,7 +221,7 @@ def rescue_english_leaks_sync(
             base_url=base_url,
             temperature=0.1,
             max_tokens=900,
-            timeout=35.0,
+            timeout=55.0,
         )
         items = resp.get("items") if isinstance(resp, dict) else resp
         if isinstance(items, list):
