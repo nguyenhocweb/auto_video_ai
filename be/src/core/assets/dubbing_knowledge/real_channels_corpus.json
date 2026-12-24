@@ -1,0 +1,216 @@
+{
+  "version": "1.0",
+  "source": "Curated human-editor Vietsub + real production DPO negatives mined from user's historical Douyin tasks & new videos",
+  "scenes": [
+    {
+      "id": "hist_troupe_climax",
+      "genre_id": "underworld_action",
+      "genre": "Anime / Hành động / Dị năng",
+      "pronouns": "Người kể ngôi thứ 3 bình tĩnh; Chu Cửu Nha đối đầu Tất Nguyên Lý xưng 'Tôi - Cậu/Anh' hoặc 'Ta - Ngươi' lạnh lùng, cấm dịch tên nhân vật thành tiếng Anh",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 1.6, "zh": "这是旅团最愤怒的时刻", "vi": "Đây là khoảnh khắc Lữ đoàn phẫn nộ nhất.", "bad_vi": "Đây là lúc đoàn quân tức giận nhất"},
+        {"spk": "S0 (Giọng trung)", "dur": 1.9, "zh": "两位团员在他们眼前被杀", "vi": "Hai thành viên bị giết ngay trước mắt họ,", "bad_vi": "Hai thành viên bị giết trước mắt họ"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.0, "zh": "甚至连完整的户体都没留下", "vi": "đến cả xác chết nguyên vẹn cũng chẳng còn.", "bad_vi": "Ngay cả bộ phận chính thức cũng không còn"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.1, "zh": "所有人都做好了背水一战的准备", "vi": "Tất cả đều đã sẵn sàng tử chiến một phen.", "bad_vi": "Tất cả đều đã chuẩn bị sẵn sàng cho trận đánh cuối"},
+        {"spk": "S1 (Giọng trung)", "dur": 1.6, "zh": "漆原理低垂眼眸没有说话", "vi": "Tất Nguyên Lý cụp mắt xuống, chẳng nói lời nào.", "bad_vi": "Mày không nói gì, chỉ nhìn xuống."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "周九鸦收回镇压着天昼之狼的九龙巨鼎", "vi": "Chu Cửu Nha thu hồi Cửu Long Cự Đỉnh đang trấn áp Thiên Trú Chi Lang.", "bad_vi": "Chúa tể thu hồi cái đống cửu long lớn đang kiểm soát ác ma ngày xưa"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "古董我拿到手了，人也杀了，你们可以走了", "vi": "Cổ vật tôi lấy xong rồi, người cũng giết rồi, các người đi được rồi.", "bad_vi": "Người ta nằm ngửa xuống, cổ vật tôi đã lấy được, con người cũng giết rồi, các ngươi có thể đi đây"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.8, "zh": "沉默半晌漆原理忽然开口，你刚才说", "vi": "Im lặng hồi lâu, Tất Nguyên Lý chợt mở lời: Vừa nãy anh bảo", "bad_vi": "Nguyên lý phát sáng của ác năng đột nhiên mở miệng: Anh vừa nói"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.3, "zh": "随时欢迎来找你复仇是吗", "vi": "lúc nào cũng hoan nghênh tôi tới báo thù phải không?", "bad_vi": "Chào mừng các ngươi đến tìm tôi bất cứ khi nào là phù hợp"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.8, "zh": "不怕死就来，周九鸦抬头看向他", "vi": "Không sợ chết thì cứ tới, Chu Cửu Nha ngẩng đầu nhìn hắn.", "bad_vi": "Không dám chết thì đến đây"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "异能者和驱魔人的双重身份你的确很有潜力", "vi": "Mang hai thân phận Dị năng giả và Thầy trừ ma, cậu đúng là rất có tiềm năng.", "bad_vi": "Người có năng lực và tiêu diệt ma quỷ, hai vai của ngươi thực sự rất tiềm năng"},
+        {"spk": "S0 (Giọng trung)", "dur": 3.2, "zh": "你应该也是这里少数几个有机会逃走的人", "vi": "Cậu cũng là một trong số ít người ở đây có cơ hội thoát thân.", "bad_vi": "Bạn cũng là trong số ít người có cơ hội trốn chạy ở đây"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.7, "zh": "希望我不会看走眼，但愿你日后有资格成为我的对手", "vi": "Mong tôi không nhìn nhầm người, sau này đủ tư cách làm đối thủ của tôi.", "bad_vi": "nhưng mong bạn sau này đủ tư cách trở thành đối thủ của tôi"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.0, "zh": "你在湖猎里排第几，漆原理忽然问", "vi": "Cậu xếp thứ mấy trong Hồ Liệp thế? Tất Nguyên Lý chợt hỏi.", "bad_vi": "Bạn đứng thứ mấy trong cuộc đua ở hồ săn"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "周九鸦把九龙鼎和青铜柱收回通古罗盘之中", "vi": "Chu Cửu Nha thu Cửu Long Đỉnh và cột đồng xanh vào Thông Cổ La Bàn,", "bad_vi": "Chết cũng không được, người có năng lực và tiêu diệt ma quỷ, hai vai của ngươi thực sự rất tiềm năng."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.0, "zh": "随后扭头看向李清平", "vi": "rồi quay sang nhìn Lý Thanh Bình.", "bad_vi": "Quay đầu nhìn Li Qingping."},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 1.8, "zh": "红龙是吧，我听过你的名号", "vi": "Hồng Long phải không, tôi nghe danh cậu rồi.", "bad_vi": "Đó là red dragon chứ? Tôi đã nghe tên ngươi"},
+        {"spk": "S1 (Giọng trung)", "dur": 1.5, "zh": "人都死光了你才醒", "vi": "Mọi người chết sạch hết rồi anh mới chịu tỉnh à?", "bad_vi": "Chỉ đến khi mọi người chết thì ngươi tỉnh."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.3, "zh": "你认不认识一个叫柯祁芮的人", "vi": "Cậu có quen ai tên Kha Tịch Nhuế không?", "bad_vi": "Ngươi có biết một người tên là Khổ Tịch Dị không"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 0.9, "zh": "周九鴨", "vi": "Chu Cửu Nha!", "bad_vi": "Trần Nine Duck"},
+        {"spk": "S1 (Giọng trung)", "dur": 3.0, "zh": "我已经把蓝弧转交给驱魔人协会的人了，黑蛹说道", "vi": "Tôi đã giao Lam Hồ cho người của Hiệp hội Trừ Ma rồi, Hắc Dũng nói.", "bad_vi": "Black Cao nói: \"Tôi đã giao Blue Arc cho người của Hiệp hội Thuyết Pháp."},
+        {"spk": "S1 (Giọng trung)", "dur": 3.3, "zh": "我能保证你和蓝弧一起活下来，并且帮助你们站到这个世界的顶点", "vi": "Tôi đảm bảo anh và Lam Hồ sẽ sống sót, cùng đứng lên đỉnh cao thế giới.", "bad_vi": "Tôi đảm bảo anh và Blue Arc sống sót và lên đỉnh thế giới."}
+      ]
+    },
+    {
+      "id": "hist_train_horror_1",
+      "genre_id": "horror_system_game",
+      "genre": "Quái đàm / Kinh dị / Review anime",
+      "pronouns": "Người kể xưng 'Tôi' bình dân; hành khách lớn tuổi xưng 'Tôi - Chú/Bác/Cô Lý/Bác Trương'; khi gắt với khách cộc lốc dùng 'Mày - Tao', CẤM 'Tôi - Bạn' và CẤM sót từ tiếng Anh",
+      "turns": [
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.8, "zh": "老头子这东西没问题吧", "vi": "Ông nó ơi, thứ này có ổn không đấy?", "bad_vi": "Lão đại này không có vấn đề gì chứ"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.7, "zh": "就知道咋咋呼呼的，小点声行不行", "vi": "Chỉ biết la lối om sòm, nói khẽ chút được không?", "bad_vi": "Mày cứ ríu rít như thế này đi chứ gì?"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.7, "zh": "手痒是在给你赐福", "vi": "Ngứa tay là đang ban phước cho bà đấy!", "bad_vi": "Tay muốn là đang cho mày may mắn"},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 2.0, "zh": "老弟你这是去哪里啊", "vi": "Chú em đi đâu đấy?", "bad_vi": "Chú này đi đâu vậy"},
+        {"spk": "S0 (Giọng trung)", "dur": 3.6, "zh": "阿姨你的手怎么了，还是让列车员过来给你包扎下吧", "vi": "Cô ơi, tay cô làm sao thế, để nhân viên tàu qua băng bó cho nhé.", "bad_vi": "Chị ơi, tay chị sao vậy, còn chưa cho người lái tàu đến bóp banda?"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "没事的大兄弟谢谢你啊", "vi": "Không sao đâu chú em, cảm ơn cháu nhé.", "bad_vi": "Không sao lớn cao thanks"},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 2.4, "zh": "老大，老弟，你手上抱的什么宝贝啊上个厕所都带着", "vi": "Này chú em, ôm báu vật gì mà đi vệ sinh cũng kè kè thế?", "bad_vi": "Mày ôm gì mà đi toilet cũng mang theo"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "自家兄弟不说两家话", "vi": "Anh em cả với nhau, đừng khách sáo làm gì.", "bad_vi": "Bản thân chúng ta không nói chuyện chia rẽ"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "李阿姨李阿姨你没事吧，要不要我帮你叫列车员", "vi": "Cô Lý ơi cô không sao chứ, cháu gọi nhân viên tàu giúp cô nhé?", "bad_vi": "Chị Lý ơi, chị có chuyện gì không, Mày muốn tôi gọi người lái tàu không?"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 3.5, "zh": "大妹子吃苹果可好吃了，你有病吧", "vi": "Em gái ăn táo đi ngọt lắm! Cô bị dở hơi à?", "bad_vi": "Anh em ăn apple thật ngon mà bạn có bệnh rồi"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.4, "zh": "您让您儿子离那个被咬的医生远点", "vi": "Cô dặn con trai tránh xa gã bác sĩ bị cắn đó ra!", "bad_vi": "Bạn nên cho con trai bạn far away từ người bị cắn"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.3, "zh": "真没什么靠谱医生你胡说什么呢我儿子医学硕士", "vi": "Cậu ăn nói hàm hồ gì thế, con trai tôi là Thạc sĩ Y khoa đấy!", "bad_vi": "bạn nói gì vậy tôi con trai đang học y"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.3, "zh": "现在在省医院上班", "vi": "Giờ đang công tác ở bệnh viện tỉnh đấy!", "bad_vi": "Bây giờ đang làm việc tại bệnh viện tỉnh"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 3.1, "zh": "你好我叫小丽也是回校的大学生", "vi": "Chào cậu, mình là Tiểu Lệ, cũng là sinh viên quay lại trường.", "bad_vi": "Và theo tôi đến đây, chào tôi tên là Xiao Li"},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 3.1, "zh": "你以为火车上的乘警是吃干饭的吗", "vi": "Cậu tưởng cảnh sát trên tàu chỉ ngồi ăn hại không thôi à?", "bad_vi": "Cậu nghĩ cảnh sát trên tàu là ăn xà phòng không nhỉ"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.5, "zh": "苏哥怎么办啊他们都不信咱们", "vi": "Anh Tô ơi giờ sao đây, chẳng ai tin tụi mình cả!", "bad_vi": "Cậu làm sao đây, mọi người đều không tin chúng ta"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 1.6, "zh": "我是列车员林雯雯", "vi": "Tôi là nhân viên tàu Lâm Văn Văn,", "bad_vi": "Tôi là nhân viên tàu Lâm Văn Văn"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.2, "zh": "我为我说的话负责，那你快开门让我进去", "vi": "tôi chịu trách nhiệm lời mình nói, mở cửa cho tôi vào mau!", "bad_vi": "Tôi đảm bảo lời nói của mình, nhanh lên mở cửa để tôi vào"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 3.0, "zh": "是的逃出去才有一线生机我也赞同", "vi": "Đúng thế, chạy thoát ra mới mong có cơ hội sống sót.", "bad_vi": "Đúng mà, chạy ra ngoài mới có chance sống sót, tôi cũng đồng ý."},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 1.7, "zh": "最后抠破全身而死", "vi": "Cuối cùng tự cào rách nát toàn thân rồi chết.", "bad_vi": "Cuối cùng bị cào vỡ toàn thân và chết"}
+      ]
+    },
+    {
+      "id": "hist_train_horror_2",
+      "genre_id": "horror_system_game",
+      "genre": "Quái đàm / Kinh dị / Sinh tồn",
+      "pronouns": "Nhân vật chính xưng 'Tôi - Cậu/Chị Văn Văn'; hành khách gắt gỏng xưng 'Mày - Tao'; CẤM để lặp câu và CẤM 'Tôi - Bạn'",
+      "turns": [
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.4, "zh": "林姐打开最后的车门她没有关死", "vi": "Chị Lâm mở cánh cửa toa cuối cùng nhưng cố ý không đóng kín.", "bad_vi": "Mày mở cửa xe mà không khóa chặt."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "好在我们在最后一节车厢很快就走出山洞", "vi": "May mà ở toa cuối cùng nên tụi mình thoát khỏi hầm rất nhanh.", "bad_vi": "Rất may chúng ta đang ở khoang cuối cùng"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 3.0, "zh": "林姐走在最前方带头不知走了多久", "vi": "Chị Lâm đi đầu dẫn đường, chẳng biết đã lội tuyết bao lâu.", "bad_vi": "Mày đi đầu dẫn đường không biết đi bao lâu."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "我们终于走到了有信号的地方林姐赶忙报了警", "vi": "Cuối cùng cũng tới chỗ có sóng, chị Lâm vội bấm máy báo cảnh sát.", "bad_vi": "Mày đi đầu dẫn đường không biết đi bao lâu."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "不要吃陌生人的东西，不要接触怪异的人", "vi": "Đừng ăn đồ của người lạ, tránh xa những kẻ có biểu hiện kỳ quái!", "bad_vi": "không ăn đồ của người lạ Không được tiếp xúc với người lạ"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.4, "zh": "大约还有十几个人在等着救援，再次醒来我已经到了医院", "vi": "Còn khoảng hơn chục người đang chờ cứu hộ, lúc tỉnh lại tôi đã nằm viện.", "bad_vi": "có khoảng chục người đang chờ cứu hộ lần này tôi tỉnh lại ở bệnh viện"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "哈市没有造成大规模的感染学校封闭", "vi": "Thành phố Cáp không bị lây lan diện rộng, trường học tạm đóng cửa.", "bad_vi": "Hà Nội không xảy ra đại dịch, trường học đã bị đóng cửa"}
+      ]
+    },
+    {
+      "id": "hist_junyao_lore",
+      "genre_id": "horror_system_game",
+      "genre": "Anime / Dị năng / Ma Chủng",
+      "pronouns": "Diệp Quân Dạ kể ngôi thứ nhất 'Ta/Tôi'; Cô giáo Tô Diễm Thu gọi Quân Dạ là 'Em/Cậu', Quân Dạ gọi lại 'Cô Tô'; CẤM để pinyin 'Ye Junye'/'cậu Night' và CẤM dịch '魔种' thành 'magi'/'magiê'",
+      "turns": [
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 2.9, "zh": "我叶君夜我本是九龙一中的一名残疾学生", "vi": "Tôi là Diệp Quân Dạ, vốn là học sinh khuyết tật trường Cửu Long Nhất Trung.", "bad_vi": "Tôi là Ye Junye, tôi vốn là học sinh khiếm sức trong chín con hổ"},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 2.5, "zh": "却在阴差阳错之下成为一只魔种", "vi": "Thế nhưng do run rủi thế nào lại biến thành một Ma Chủng.", "bad_vi": "Nhưng vì trùng hợp mà trở thành một loài ma"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.2, "zh": "马戏团没听说过", "vi": "Rạp Xiếc nào cơ, chưa nghe tên bao giờ.", "bad_vi": "Đội ngũ trò hề không ai nghe nói"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.1, "zh": "苏老师这事解决了", "vi": "Cô Tô, chuyện này xong rồi ạ?", "bad_vi": "Sư tử này đã giải quyết được"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.0, "zh": "停止了魔器的攻击", "vi": "Dừng ngay đòn tấn công bằng Ma khí lại.", "bad_vi": "dừng lại pháp thuật"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.6, "zh": "苏老师这到底是怎么回事，君夜同学", "vi": "Cô Tô, rốt cuộc chuyện này là sao? Em Quân Dạ,", "bad_vi": "Chuyện gì thế này"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "恭喜你成为魔种的一员", "vi": "chúc mừng em chính thức gia nhập hàng ngũ Ma Chủng.", "bad_vi": "Chúc mừng cậu trở thành một trong số những người mang giống ma"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.1, "zh": "苏老师你刚刚说的心魔又是什么", "vi": "Cô Tô, Tâm Ma mà cô vừa nhắc tới là gì vậy?", "bad_vi": "thầy bạn vừa nói về tâm là gì"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.8, "zh": "魔种也分为两种，一种是身体产生异变的身魔", "vi": "Ma Chủng chia làm hai loại: một là Thân Ma đột biến cơ thể,", "bad_vi": "magi cũng chia thành hai loại, là thân khiến cơ thể biến đổi"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "另一种就是你这样拥有特殊能力的心魔", "vi": "loại còn lại là Tâm Ma sở hữu dị năng đặc biệt như em.", "bad_vi": "chính là loại bạn như thế này có năng lực đặc biệt"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 3.2, "zh": "控火喷水念力和你这样的幻术等等", "vi": "điều khiển lửa, phun nước, niệm lực và ảo thuật như của em đấy.", "bad_vi": "kiểm soát lửa, nước, sức mạnh và các thuật phù thủy như bạn"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.4, "zh": "简称SDD，那些白衣执行官", "vi": "Gọi tắt là SDD, đám Chấp Hành Quan áo trắng của SDD", "bad_vi": "gọi tắt là SDDS những quan chức mặc áo trắng của SDD thiên ưu"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.8, "zh": "把魔种分为C级B级A级S级和SSS级魔种", "vi": "chia Ma Chủng thành cấp C, B, A, S cho tới cấp SSS.", "bad_vi": "phân loại magiê thành cấp CBASSS và SSS magiê thiên ưu"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.6, "zh": "SSS级是疯子", "vi": "Còn cấp SSS toàn là lũ điên loạn hết cả.", "bad_vi": "SSS cấp là kẻ điên Ye Wu Xiao"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.0, "zh": "他们称其为神具", "vi": "Bọn chúng gọi thứ vũ khí đó là Thần Cụ.", "bad_vi": "họ gọi nó là thần cụ"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.2, "zh": "而我所在的组织名为七大罪", "vi": "Còn tổ chức của cô tên là Thất Đại Tội.", "bad_vi": "và tôi thuộc tổ chức Bảy Sai"},
+        {"spk": "S2 (Giọng cao/Nữ)", "dur": 2.8, "zh": "如果作为新人的君夜同学想得到庇护的话", "vi": "Nếu tân binh như em Quân Dạ muốn được che chở,", "bad_vi": "nếu là học sinh mới của cậu Night muốn được bảo vệ thì Y Vũ"},
+        {"spk": "S0 (Giọng cao/Nữ)", "dur": 2.5, "zh": "随后苏艳秋提起两具坤体", "vi": "Nói xong, Tô Diễm Thu xách theo hai cái thi thể", "bad_vi": "sau đó"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.6, "zh": "留下了一块肉给君夜就快步离开了", "vi": "để lại một miếng thịt cho Quân Dạ rồi sải bước rời đi.", "bad_vi": "đã để lại một miếng thịt cho rồi nhanh chóng rời đi"}
+      ]
+    },
+    {
+      "id": "hist_slasher_city",
+      "genre_id": "horror_system_game",
+      "genre": "Kinh dị / Quái đàm / Hệ thống",
+      "pronouns": "Người kể xưng 'Tôi'; hai thanh niên gọi nhau 'Ông bạn - Tôi' hoặc 'Anh bạn'; tuyệt đối dùng 'Lam Tinh Online', 'Gã miệng rách', 'Người thức tỉnh Chuỗi', CẤM 'Chump'/'Just now'/'everything'/'Lam Hồ'",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 1.6, "zh": "蓝星online提醒您，序列DLC正在加载中", "vi": "Lam Tinh Online thông báo: Bản mở rộng Chuỗi đang tải.", "bad_vi": "Lam Hồ cảnh báo bạn Phần mở rộng DLC đang tải"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.0, "zh": "这什么东西啊哥们，你能看到那行字吗", "vi": "Cái quái gì thế ông bạn, cậu có thấy dòng chữ đó không?", "bad_vi": "Đồ gì đây anh Bạn có thấy dòng chữ đó không"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.0, "zh": "检测到玩家死亡，正在回档中", "vi": "Phát hiện người chơi tử vong, đang tua ngược thời gian!", "bad_vi": "đang phát hiện người chơi chết đang quay lại"},
+        {"spk": "S0 (Giọng trung)", "dur": 3.0, "zh": "你盯着天空中字幕看的事情似乎已经引起了裂口男的注意", "vi": "Việc cậu nhìn chằm chằm lên trời đã khiến Gã miệng rách chú ý!", "bad_vi": "bạn đang xem những điều xảy ra trong màn hình trời đã thu hút sự chú ý của người đàn ông với vết rách"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "他似乎已经开始怀疑你是序列者了，请打消裂口男的怀疑", "vi": "Hắn nghi cậu là Người thức tỉnh Chuỗi rồi, mau xóa tan nghi ngờ đi!", "bad_vi": "dường như anh ấy nghi ngờ bạn là một trong số những người được phân loại"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.4, "zh": "兄弟你有纸吗，刚刚好像有什么东西进眼睛里了", "vi": "Ông bạn có giấy ăn không, nãy hình như cát bay vào mắt tôi rồi.", "bad_vi": "Chump, bạn có giấy không? Just now có vẻ như có thứ gì đi vào mắt bạn"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.8, "zh": "什么字啊，重金求子吗兄弟", "vi": "Chữ gì cơ, tờ rơi cầu tự thưởng lớn à ông bạn?", "bad_vi": "hãy tìm kiếm con cái quý giá, chump"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.6, "zh": "居然是个同行，奉劝你一句这样在大街上钓鱼", "vi": "Hóa ra cùng nghề à, khuyên thật một câu: giăng bẫy giữa phố thế này", "bad_vi": "Haha, lại là một đồng nghiệp, xin lỗi một lời Cái này ở trên đường đang câu cá"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "现在的序列者一个比一个精明，跑路了兄弟", "vi": "Dị năng giả giờ khôn ranh lắm, chuồn lẹ thôi ông bạn!", "bad_vi": "hiện tại người đều rất thông minh Đã trốn rồi, anh em"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 1.8, "zh": "他们以序列者的一切为食物", "vi": "Bọn chúng nuốt chửng mọi thứ của Người thức tỉnh Chuỗi làm thức ăn.", "bad_vi": "Họ lấy hết everything của người"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.8, "zh": "谁家的主角刚穿越就连嘎两次啊", "vi": "Có nhân vật chính nhà nào vừa xuyên không đã bay màu hai lần liền không hả trời!", "bad_vi": "Ai có chủ nhân mới xuyên không đã liên tiếp lẩm bẩm hai lần"},
+        {"spk": "S2 (Giọng trầm/Nam)", "dur": 2.4, "zh": "兄弟要不咱俩一起干一票大的", "vi": "Ông bạn hay anh em mình bắt tay làm một phi vụ lớn đi!", "bad_vi": "một nghìn phiếu lớn"}
+      ]
+    },
+    {
+      "id": "hist_guwen_bros",
+      "genre_id": "horror_system_game",
+      "genre": "Anime / Dị năng / Phim ngắn",
+      "pronouns": "Người kể ngôi thứ 3 gọn sắc; Cố Văn gọi anh trai là 'Ngài Lam Hồ' hoặc 'Anh', với phản diện Lục Ma xưng 'Tôi - Ngài/Ông'; CẤM để pinyin 'Gu Wen'/'Gu Ye'",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 2.3, "zh": "自己的哥哥竟然是名震上京的异能者蓝弧", "vi": "Không ngờ anh trai ruột của mình lại là Dị năng giả Lam Hồ lừng danh Thượng Kinh,", "bad_vi": "mình đã có anh trai Dị năng giả Lam Hồ"},
+        {"spk": "S0 (Giọng trầm/Nam)", "dur": 2.1, "zh": "而自己却选择走上灰色人物的道路", "vi": "còn bản thân cậu lại chọn bước vào con đường nửa chính nửa tà.", "bad_vi": "nhưng mình lại chọn đường sống trong bóng tối"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "还在所有人质身上都安置了炸弹，若蓝狐执意不肯放弃抵抗", "vi": "Còn gắn bom lên toàn bộ con tin: nếu Lam Hồ vẫn ngoan cố chống cự,", "bad_vi": "và anh ta đã đặt bom trên tất cả các người chất nếu Lam Hồ vẫn không chịu từ bỏ kháng nghị"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 1.8, "zh": "顾文自黑暗之中倒立现身", "vi": "Cố Văn bất ngờ lộn ngược thân mình hiện ra từ trong bóng tối.", "bad_vi": "gu văn tự bóng tối xuất hiện"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 1.8, "zh": "顾文不属于他们任何一方阵营", "vi": "Cố Văn không đứng về bất kỳ phe nào trong hai người họ.", "bad_vi": "Gu Văn không thuộc về bất kỳ phe nào trong hai bên"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.3, "zh": "让他立刻放开自己人，否则便直接引爆人质身上的炸弹", "vi": "Bảo hắn thả ngay người của tao, không tao kích nổ bom trên người con tin!", "bad_vi": "hãy thả ra những người dưới quyền của mình ngay lập tức, nếu không sẽ trực tiếp nổ mìn trên thân các tù nhân"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "绿魔先生，你尽管引爆便是，一旦动手", "vi": "Ngài Lục Ma cứ tự nhiên kích nổ đi, một khi ra tay,", "bad_vi": "Lục Ma anh"},
+        {"spk": "S0 (Giọng trung)", "dur": 1.9, "zh": "你就彻底失去和我们对峙的筹码了", "vi": "ông sẽ mất sạch con bài mặc cả với bọn tôi ngay lập tức.", "bad_vi": "Anh sẽ"},
+        {"spk": "S1 (Giọng trung)", "dur": 2.4, "zh": "把这些犯罪分子的头颅接回来，小朋友别怕", "vi": "Lắp đầu đám tội phạm này lại ngay đi, các bé đừng sợ nhé,", "bad_vi": "Hãy lấy lại những cái đầu của các tên cướp này, các em đừng sợ"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 1.9, "zh": "刚刚的打斗都只是全息投影而已", "vi": "trận đánh vừa nãy toàn bộ chỉ là hình chiếu 3D thôi.", "bad_vi": "Cái đánh nhau chỉ là hình ảnh ảo"},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.5, "zh": "就在这时蓝狐上前制住顾文，够了，你究竟是什么人", "vi": "Đúng lúc này Lam Hồ lao lên khống chế Cố Văn: Đủ rồi, rốt cuộc ngươi là ai?", "bad_vi": "Đúng lúc đó, Lam Hồ tiến lên bắt giữ Guwen, nói: 'Đủ rồi, ngươi là ai"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "五年前你的母亲被一名异能者误伤离世", "vi": "Năm năm trước mẹ anh bị một dị năng giả ngộ sát qua đời,", "bad_vi": "năm trước mẹ anh bị một dị năng giả đánh lừa chết"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "那人隶属于世界顶级异能组织虹翼", "vi": "kẻ đó thuộc về Hồng Dực — tổ chức dị năng hàng đầu thế giới.", "bad_vi": "người đó thuộc về tổ chức dị năng hàng đầu thế giới"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "你父亲为讨公道四处申诉无门最后失踪", "vi": "Cha anh chạy vạy đòi công lý khắp nơi không thành rồi mất tích luôn.", "bad_vi": "ba người đàn ông của anh đã chết"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "顾文立刻躺到床上佯装熟睡，顾野看着一脸安然熟睡的弟弟", "vi": "Cố Văn vội nằm lên giường giả vờ ngủ say, Cố Dã nhìn cậu em trai ngủ yên bình.", "bad_vi": "Gu Wen lập tức nằm trên giường mặc đồ ngủ và ngủ say Gu Ye nhìn thấy anh em mình đang ngủ ngon"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "一名研究员缓步走到顾文的本体旁", "vi": "Một nghiên cứu viên bước tới bên cạnh bản thể thật của Cố Văn.", "bad_vi": "Một nhà nghiên cứu bước đến bên bản thể của Gu Wen có muốn hỏi gì không"}
+      ]
+    },
+    {
+      "id": "nuwa_ep1_rebirth",
+      "genre_id": "horror_system_game",
+      "genre": "Review Manhua / Trùng sinh / Game tu tiên",
+      "pronouns": "Nhân vật chính Lâm Kế Thần kể ngôi thứ nhất 'Tôi'; bạn thân 'Bà Chị Điên' xưng 'Mày - Tao' lầy lội; cặp phản bội 'chúng nó - tôi'; câu ngắn gọn tốc độ cao",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 3.5, "zh": "神话中的女娲降临人间，可人群中却有人当众调戏起了女娲，下一秒她就被女娲当场抹杀。", "vi": "Nữ Oa trong thần thoại giáng lâm nhân gian, có kẻ to gan trêu ghẹo liền bị xóa sổ ngay tại chỗ.", "bad_vi": "Nữ Oa trong thần thoại xuống thế gian, trong đám đông có người trêu chọc Nữ Oa và giây sau cô bị Nữ Oa xóa bỏ."},
+        {"spk": "S0 (Giọng trung)", "dur": 3.2, "zh": "然而这时我却毕恭毕敬地走了上去，因为重生而来的我知道，必须获得女娲的好感。", "vi": "Thế nhưng tôi lại cung kính bước tới hành lễ, vì sống lại kiếp này tôi biết phải lấy lòng Nữ Oa.", "bad_vi": "Tuy nhiên lúc này tôi lại đi lên rất lễ phép, vì được tái sinh nên tôi biết cần có thiện cảm của Nữ Oa."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "上一世，我败给了上古凶兽烛九阴。", "vi": "Kiếp trước, tôi bại dưới tay thượng cổ hung thú Chúc Cửu Âm.", "bad_vi": "Kiếp trước, tôi thua con quái vật cổ xưa Nấu Chín Âm."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "是我的女友郭杰，还有最好的兄弟徐子惠，可接下来的一幕撕碎了我所有的幻想。", "vi": "Là bạn gái Quách Khiết và thằng bạn chí cốt Từ Tử Huệ, nào ngờ cảnh tiếp theo đập nát mọi ảo mộng của tôi.", "bad_vi": "Là bạn gái Quách Kiệt và anh em tốt nhất Từ Tử Huệ, nhưng cảnh tiếp theo xé tan tất cả ảo tưởng."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.9, "zh": "我掏心掏肺爱了十年的女人，交付全部信任的兄弟，眼睁睁看着我死在战场上。", "vi": "Người con gái tôi dốc lòng yêu mười năm cùng thằng bạn tin tưởng nhất lại trơ mắt nhìn tôi chết trận.", "bad_vi": "Người phụ nữ tôi móc tim móc phổi yêu mười năm và anh em tôi giao hết niềm tin nhìn tôi chết."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "2040年8月7日，我重生了，回到了游戏八荒正式开服的前一天。", "vi": "Ngày 7 tháng 8 năm 2040, tôi sống lại đúng một ngày trước khi game Bát Hoang mở server!", "bad_vi": "Ngày 7 tháng 8 năm 2040, tôi tái sinh quay về trước ngày game Bát Hoang mở cửa chính thức."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "前世你们施加在我身上的所有痛苦，这一世我会连本带利全部还给你们。", "vi": "Kiếp trước tụi bay hành hạ tao thế nào, kiếp này tao sẽ tính cả vốn lẫn lãi!", "bad_vi": "Kiếp trước các bạn đã gây ra cho tôi nỗi đau gì, kiếp này tôi sẽ trả lại cả gốc lẫn lãi cho các bạn."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.5, "zh": "电话那头的她立刻吐槽我：昨天才刚一起吃过小火锅，哪来的好久不见！", "vi": "Đầu dây bên kia bà chị cà khịa ngay: Hôm qua mới ăn lẩu cùng nhau mà bày đặt lâu không gặp!", "bad_vi": "Ở đầu dây bên kia cô ấy nói xấu tôi: hôm qua mới ăn lẩu nhỏ cùng nhau, sao lại nói lâu không gặp."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.4, "zh": "她调侃我总算从恋爱脑进化成事业脑，这游戏需要配套的高端装备，我硬着头皮向她借钱。", "vi": "Bà ấy chọc tôi cuối cùng cũng bỏ não yêu đương sang cày sự nghiệp, tôi đành mặt dày vay tiền mua máy chơi game.", "bad_vi": "Cô ấy trêu tôi cuối cùng tiến hóa từ não tình yêu thành não công việc, tôi cứng đầu da đầu vay tiền bạn."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "可下一秒手机又弹出消息，刀子嘴豆腐心的她还是给我转了钱。", "vi": "Nào ngờ giây sau điện thoại ting ting, bà chị khẩu xà tâm Phật vẫn chuyển tiền cứu nguy cho tôi.", "bad_vi": "Nhưng giây sau tin nhắn hiện ra, người miệng dao tim đậu phụ vẫn chuyển tiền cho bạn."}
+      ]
+    },
+    {
+      "id": "nuwa_ep2_awakening",
+      "genre_id": "horror_system_game",
+      "genre": "Review Manhua / Hệ thống / Game tu tiên",
+      "pronouns": "Lâm Kế Thần xưng 'Tôi/Đệ tử' với AI Nữ Oa ('Nữ Oa nương nương / Ngài'); người chơi khác bình dân; súc tích nhịp nhanh",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "所有人的目光全都死死聚焦在半空中那道耀眼的女娲身影。", "vi": "Ánh mắt mọi người đồng loạt đổ dồn lên bóng dáng Nữ Oa rực rỡ giữa không trung.", "bad_vi": "Tất cả ánh nhìn đều tập trung chặt vào hình bóng Nữ Oa chói mắt trên trời."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "下一秒女娲一声冷喝，那些心怀不轨的玩家瞬间就被当场淘汰。", "vi": "Giây sau Nữ Oa hừ lạnh một tiếng, lũ người chơi ngông cuồng lập tức bị loại khỏi cuộc chơi.", "bad_vi": "Giây tiếp theo Nữ Oa quát lạnh, những player xấu bụng bị đào thải tại chỗ ngay lập tức."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.3, "zh": "她开口问我，是否当真要踏上这条修仙之路。", "vi": "Nàng cất tiếng hỏi tôi có thực sự muốn bước lên con đường tu tiên này không.", "bad_vi": "Cô ấy mở miệng hỏi bạn có thật muốn đi trên con đường tu tiên này không."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.2, "zh": "我郑重作答：恳请女娲娘娘赐予我天赋！", "vi": "Tôi chắp tay đáp chắc nịch: Cúi xin Nữ Oa nương nương ban cho thiên phú!", "bad_vi": "Tôi trả lời nghiêm túc: xin Nữ Oa nương nương cho tôi năng lực!"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "我万万没有想到，重生之后连我的先天天赋都彻底发生了改变：逆天改命！", "vi": "Ai ngờ sống lại kiếp này đến thiên phú bẩm sinh cũng biến đổi hẳn sang Nghịch Thiên Cải Mệnh!", "bad_vi": "Tôi không bao giờ nghĩ tới sau khi sống lại thiên phú của tôi thay đổi sang Đổi Mệnh Ngược Trời."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.8, "zh": "全部先天属性直接拉满，但是突破大境界必定会引来九天神劫，渡劫失败便是魂飞魄散。", "vi": "Full chỉ số bẩm sinh tối đa, nhưng mỗi lần đột phá đại cảnh giới sẽ gọi xuống Cửu Thiên Thần Kiếp, thua là hồn bay phách lạc!", "bad_vi": "Tất cả thuộc tính đầy đủ nhưng khi vượt cấp sẽ gặp chín ngày trời đánh và hồn bay."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "我毫不犹豫直接选中魅力数值最高的白发造型，然后指尖点向了木仙州。", "vi": "Tôi chọn ngay tạo hình tóc trắng max điểm mị lực rồi bấm chọn giáng sinh tại Mộc Tiên Châu.", "bad_vi": "Tôi không do dự chọn mẫu tóc trắng đẹp nhất rồi chỉ tay vào bang Cây Tiên."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "翠娘眉眼含春地问我要不要接取任务，可我婉拒了翠娘的好意，因为新手村真正的机缘另有他处。", "vi": "Thúy Nương liếc mắt đưa tình rủ làm nhiệm vụ, nhưng tôi khéo léo từ chối vì cơ duyên thật sự nằm ở chỗ khác.", "bad_vi": "Thúy Nương hỏi bạn có muốn nhận nhiệm vụ không, tôi từ chối vì cơ hội thực sự ở nơi khác."}
+      ]
+    },
+    {
+      "id": "nuwa_ep3_auction_boar",
+      "genre_id": "horror_system_game",
+      "genre": "Review Manhua / Hành động / Cày cấp",
+      "pronouns": "Lâm Kế Thần gọi Vương Cảnh Hạo là 'Vương huynh / anh', gọi Tử Uyển Linh là 'Cô nàng / Tiểu thư'; đối đáp sành sỏi lươn lẹo",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 2.3, "zh": "打铁匠看着熊熊大火连忙加快手里的动作，大哥，你要的十对毒牙！", "vi": "Thợ rèn thấy lửa cháy rực liền hối hả quai búa: Đại ca, đủ mười cặp răng độc anh đặt đây rồi!", "bad_vi": "Người đánh sắt thấy lửa to vội vàng làm nhanh, đại ca mười đôi răng độc của anh đây."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "老头拿出一封信：这是我送你的机缘，拜入剑宗的必需品！", "vi": "Ông lão rút ra phong thư: Đây là cơ duyên ta tặng cậu, tín vật bắt buộc để bái nhập Kiếm Tông!", "bad_vi": "Ông già lấy bức thư: đây là cơ hội tôi tặng bạn, thứ cần thiết vào Tông."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "很快来到闹市，我含泪把青蛇弓拿去拍卖，美女开出天价五万！", "vi": "Ra tới khu chợ sầm uất, tôi đành ngậm ngùi đấu giá Cung Thanh Xà, một mỹ nữ liền chốt giá năm vạn!", "bad_vi": "Đến phố chợ tôi khóc cầm cung rắn xanh đấu giá, người đẹp trả giá cao năm vạn."},
+        {"spk": "S1 (Giọng trầm/Nam)", "dur": 2.5, "zh": "他自报家门是万世公会的会长王景浩，林兄弟拿这把弓开个朋友价。", "vi": "Hắn tự xưng là Vương Cảnh Hạo hội trưởng Công hội Vạn Thế: Huynh đệ họ Lâm nể mặt bán cho tôi đi.", "bad_vi": "Anh ấy tự giới thiệu là chủ tịch hội đồng Vạn Thế, em Lâm bán cho bạn đi."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "花五十万买面子，被我卖了还帮着数钱，真是人傻钱多啊！", "vi": "Bỏ năm mươi vạn mua sĩ diện, bị tôi bán đứng còn đếm tiền hộ, đúng là lắm tiền thừa ngốc!", "bad_vi": "Chi năm mươi vạn mua mặt mũi, bị tôi bán còn giúp đếm tiền."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "只要让人去拉五分钟风箱就能接到宗门信封，紫婉灵愣住了。", "vi": "Chỉ cần cho người kéo ống bễ năm phút là nhận được thư tiến cử Tông môn, khiến Tử Uyển Linh sững người.", "bad_vi": "Chỉ cần kéo hộp gió năm phút sẽ nhận phong bì, làm Tử Uyển Linh ngẩn người."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.4, "zh": "男人纵身一跃来到野猪王身后，致命一击瞬间让野猪王当场暴毙！", "vi": "Thanh niên tung người nhảy vọt ra sau lưng Vua Heo Rừng, tung đòn chí mạng hạ gục boss tại chỗ!", "bad_vi": "Người đàn ông nhảy lên sau con lợn rừng, một đòn làm nó chết luôn."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "恭喜宿主完成八荒新手村BOSS首杀，即将全球通告，是否隐藏名字？", "vi": "Chúc mừng ký chủ hoàn thành First Kill Boss làng tân thủ Bát Hoang! Có muốn ẩn tên khi thông báo toàn cầu không?", "bad_vi": "Chúc mừng ký chủ hoàn thành đánh đầu tiên con boss, có ẩn name trên thế giới không?"}
+      ]
+    },
+    {
+      "id": "nuwa_ep4_sword_sect",
+      "genre_id": "ancient_wuxia",
+      "genre": "Tiên hiệp / Tông môn / Hài hước",
+      "pronouns": "Lâm Kế Thần với Sư tôn Lãnh Phi Yên xưng 'Đệ tử - Sư tôn/Người'; với sư tỷ Nam Cung Nguyệt xưng 'Tiểu sư đệ - Sư tỷ'",
+      "turns": [
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "新入门弟子林继臣，求各位大佬救命，下一秒闪电竟直劈在我身上！", "vi": "Tân đệ tử Lâm Kế Thần xin các tiền bối cứu mạng! Giây sau tia sét đánh thẳng xuống đầu tôi!", "bad_vi": "Học trò mới Lâm Kế Thần xin các ông lớn cứu tôi, giây sau sét đánh lên người."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "天眼宗掌门冷飞烟收我为关门弟子，一进宗门就抱了条最粗的大腿。", "vi": "Chưởng môn Thiên Nhãn Kiếm Tông Lãnh Phi Yên thu nhận tôi làm đệ tử cuối cùng, mới vào phái đã bám ngay được đùi to nhất!", "bad_vi": "Lãnh Phi Yên nhận bạn làm đệ tử đóng cửa, vào môn phái ôm đùi to nhất."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.3, "zh": "她冷声质问：谁让你乱闯本座的行宫？", "vi": "Nàng gằn giọng quát lạnh: Ai cho phép ngươi tự tiện xông vào hành cung của bổn tọa?", "bad_vi": "Cô ấy lạnh lùng hỏi: ai cho bạn đi bừa vào cung điện của tôi?"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.5, "zh": "弟子不是故意的，想着先熟悉一下环境才不小心误闯，请师尊降罪！", "vi": "Đệ tử không cố ý, chỉ muốn quen đường nên lỡ bước nhầm vào, xin Sư tôn tha tội!", "bad_vi": "Tôi không cố ý, chỉ đi xem cho quen thôi, xin thầy tha thứ."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.3, "zh": "小师弟还不快来拜见你的师姐大人！小师弟林继臣见过师姐！", "vi": "Tiểu sư đệ mau qua bái kiến Sư tỷ đại nhân đi! Tiểu sư đệ Lâm Kế Thần ra mắt Sư tỷ!", "bad_vi": "Em trai nhỏ hãy đến chào chị lớn đi! Em Lâm Kế Thần gặp bạn!"},
+        {"spk": "S0 (Giọng trung)", "dur": 2.7, "zh": "没想到师姐不但人比花娇，修为也如此高绝，师弟真是佩服得五体投地！", "vi": "Không ngờ Sư tỷ không chỉ đẹp hơn hoa mà tu vi còn cao ngất, tiểu đệ thật sự bái phục sát đất!", "bad_vi": "Không ngờ chị đẹp hơn hoa tiêu và năng lực cao, em thật sự khâm phục."},
+        {"spk": "S1 (Giọng cao/Nữ)", "dur": 2.5, "zh": "南宫玥满脸歉意，立刻拿出一瓶补气丹塞进我怀里作为补偿。", "vi": "Nam Cung Nguyệt áy náy ra mặt, lập tức dúi cả lọ Bổ Khí Đan vào lòng tôi coi như đền bù.", "bad_vi": "Nam Cung Nguyệt xin lỗi, lấy lọ thuốc nhét vào ngực tôi bồi thường."},
+        {"spk": "S0 (Giọng trung)", "dur": 2.6, "zh": "这里地品聚灵阵的修炼速度是外面的几十倍，仅仅五个小时现实账户就入账一百六十多万！", "vi": "Tốc độ tu luyện trong Địa Phẩm Tụ Linh Trận nhanh gấp mấy chục lần bên ngoài, mới năm tiếng đã kiếm hơn một trăm sáu mươi vạn ngoài đời!", "bad_vi": "Ở đây tốc độ luyện tập nhanh hơn vài chục lần, chỉ năm giờ kiếm được 160 vạn tiền."}
+      ]
+    }
+  ]
+}

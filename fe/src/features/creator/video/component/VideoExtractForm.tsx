@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useAutoDubbing } from "@/src/features/creator/dubbing/hook/useAutoDubbing";
 import { useDubbingProfiles } from "@/src/features/creator/dubbing/hook/useDubbingProfiles";
 import { DubbingMode, VoiceSource } from "@/src/features/creator/dubbing/type/dubbing.type";
+import { formatOfflinePresetName } from "@/src/features/creator/dubbing/constants/voicePresets";
 import { AutoDubbingConfigPanel } from "./AutoDubbingConfigPanel";
 
 export const VideoExtractForm: React.FC = () => {
@@ -64,7 +65,7 @@ export const VideoExtractForm: React.FC = () => {
     let voiceName = "Nam Minh (Nam Trầm Ấm)";
     let activePreset = voicePreset;
     if (voiceSource === "preset") {
-      voiceName = voicePreset === "vi-VN-HoaiMyNeural" ? "Hoài My (Nữ Truyền Cảm)" : "Nam Minh (Nam Trầm Ấm)";
+      voiceName = formatOfflinePresetName(voicePreset);
     } else {
       activePreset = "";
       const found = userProfiles.find((p: any) => (p.profile_id || p.id) === voiceProfileId);

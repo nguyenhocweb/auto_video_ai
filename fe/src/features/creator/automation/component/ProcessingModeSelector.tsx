@@ -52,7 +52,7 @@ export const ProcessingModeSelector: React.FC<ProcessingModeSelectorProps> = ({
       onChangeVoiceConfig("profile", pid, found?.profile_name || "OmniVoice Clone");
     } else {
       const preset = val.replace("preset:", "");
-      const name = preset === "vi-VN-NamMinhNeural" ? "Nam Minh (Trầm ấm)" : "Hoài My (Dịu dàng)";
+      const name = preset === "vi-VN-NamMinhNeural" ? "Nam Minh (Trầm ấm)" : preset === "tddd_offline" ? "Nữ Review Phim (TDDD)" : "Hoài My (Dịu dàng)";
       onChangeVoiceConfig("preset", preset, name);
     }
   };
@@ -163,6 +163,7 @@ export const ProcessingModeSelector: React.FC<ProcessingModeSelectorProps> = ({
             >
               <optgroup label="Giọng chuẩn Studio Offline (.pt • 0% mất tiếng)">
                 <option value="preset:vi-VN-HoaiMyNeural">Hoài My (Giọng Nữ dịu dàng - Offline .pt)</option>
+                <option value="preset:tddd_offline">Nữ Review Phim (TDDD - Offline .pt)</option>
                 <option value="preset:vi-VN-NamMinhNeural">Nam Minh (Giọng Nam trầm ấm - Offline .pt)</option>
               </optgroup>
               {profiles.length > 0 && (

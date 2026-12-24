@@ -61,7 +61,7 @@ def clean_subtitle_text(text: str) -> str:
         t = re.sub(r"^[\-\*\•\:\s\d\.\)]+[\-\:\s]*", "", t).strip()
 
     # 5. Lọc bỏ các tiền tố xưng hô thừa nếu còn sót lại ở đầu câu
-    t = re.sub(r"^(?:Cổ trang|Hiện đại|Tôi\s*[\-\:]\s*bạn|Ta\s*[\-\:]\s*ngươi)[\:\s\-]*", "", t, flags=re.IGNORECASE).strip()
+    t = re.sub(r"^(?:Cổ trang|Hiện đại|Tôi\s*[\-\:]\s*bạn|Ta\s*[\-\:]\s*ngươi|Mày\s*[\-\:]\s*Tao(?:\s+khi\s+gắt)?|Anh\s*[\-\:]\s*Em)[\:\s\-]*", "", t, flags=re.IGNORECASE).strip()
 
     # 5.5. Chuẩn hóa dấu câu tiếng Trung full-width và tách dính chữ Việt + chữ hoa viết tắt (vd: mở rộngDLC -> mở rộng DLC)
     t = t.translate(str.maketrans({"，": ", ", "。": ". ", "！": "! ", "？": "? ", "；": "; ", "：": ": ", "（": "(", "）": ")"}))

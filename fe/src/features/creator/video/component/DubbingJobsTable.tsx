@@ -135,7 +135,7 @@ export const DubbingJobsTable: React.FC = () => {
                             <span className="truncate max-w-[120px]" title={item.voice_name || item.voice_preset}>
                               {item.voice_source === "profile"
                                 ? (item.voice_name && !item.voice_name.includes("Nam Minh") ? item.voice_name : `Giọng Cá Nhân (#${item.voice_profile_id?.slice(-4) || "AI"})`)
-                                : (item.voice_name || (item.voice_preset?.includes("HoaiMy") ? "Hoài My (Nữ)" : "Nam Minh (Nam)"))}
+                                : (item.voice_name || (item.voice_preset?.includes("tddd") ? "Nữ Review (TDDD)" : item.voice_preset?.includes("HoaiMy") ? "Hoài My (Nữ)" : "Nam Minh (Nam)"))}
                             </span>
                           </div>
                         ) : (

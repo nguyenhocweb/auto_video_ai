@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { FaClosedCaptioning, FaMagic, FaPlay, FaSpinner, FaFilm, FaEraser } from "react-icons/fa";
 import { FadeIn } from "@/src/core/components/animation/FadeIn";
@@ -8,6 +8,8 @@ import { DubbingMode, VoiceSource, SubtitleSegment, DubbingJobResponse } from ".
 import { useDubbingTranscribe } from "../hook/useDubbingTranscribe";
 import { useDubbingTranslate } from "../hook/useDubbingTranslate";
 import { useDubbingRender } from "../hook/useDubbingRender";
+import { useSubmitPreferenceFeedback } from "../hook/useSubmitPreferenceFeedback";
+import { extractPreferenceFeedbackEdits } from "../service/dubbing.feedback.service";
 import { DubbingModeSelector } from "./DubbingModeSelector";
 import { VoiceProfileSelector } from "./VoiceProfileSelector";
 import { SubtitleTimelineEditor } from "./SubtitleTimelineEditor";
@@ -37,10 +39,12 @@ export const DubbingStudio: React.FC = () => {
   const [origAudioVolume, setOrigAudioVolume] = useState(0.9);
   const [origAudioDuckVolume, setOrigAudioDuckVolume] = useState(0.18);
   const [completedJob, setCompletedJob] = useState<DubbingJobResponse | null>(null);
+  const aiBaselineRef = useRef<Record<number, string>>({});
 
   const transcribeMutation = useDubbingTranscribe();
   const translateMutation = useDubbingTranslate();
   const renderMutation = useDubbingRender();
+  const feedbackMutation = useSubmitPreferenceFeedback();
 
   useEffect(() => {
     if (initialVideoUrl) {
@@ -68,6 +72,7 @@ export const DubbingStudio: React.FC = () => {
           translation_mode: translationMode,
         });
         setSegments(transRes.segments);
+        aiBaselineRef.current = Object.fromEntries(transRes.segments.map((s) => [s.id, s.text_translated || ""]));
       }
     } catch (err) {
       console.error("Lỗi khi bóc tách phụ đề:", err);
@@ -85,6 +90,7 @@ export const DubbingStudio: React.FC = () => {
         translation_mode: translationMode,
       });
       setSegments(transRes.segments);
+      aiBaselineRef.current = Object.fromEntries(transRes.segments.map((s) => [s.id, s.text_translated || ""]));
     } catch (err) {
       console.error("Lỗi khi dịch lại:", err);
     }
@@ -98,6 +104,10 @@ export const DubbingStudio: React.FC = () => {
 
   const handleRender = async () => {
     if (!videoUrl || segments.length === 0) return;
+    const edits = extractPreferenceFeedbackEdits(segments, aiBaselineRef.current);
+    if (edits.length > 0) {
+      feedbackMutation.mutate({ genre: stylePreset, edits });
+    }
     try {
       const job = await renderMutation.mutateAsync({
         video_url: videoUrl,

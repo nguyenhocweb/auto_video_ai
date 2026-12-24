@@ -29,7 +29,12 @@
     {"pattern": "\\btôi cảm thấy không ổn\\b", "replacement": "tôi thấy không ổn"},
     {"pattern": "\\bjust now\\b", "replacement": "vừa nãy"},
     {"pattern": "\\beverything\\b", "replacement": "mọi thứ"},
-    {"pattern": "\\bchump\\b", "replacement": "ông bạn"}
+    {"pattern": "\\bchump\\b", "replacement": "ông bạn"},
+    {"pattern": "\\bTrình thư\\b", "replacement": "Thư ký"},
+    {"pattern": "\\bQuý vương\\b", "replacement": "Bệ hạ"},
+    {"pattern": "\\bbóp banda\\b", "replacement": "băng bó"},
+    {"pattern": "\\bfar away\\b", "replacement": "cách xa"},
+    {"pattern": "\\bapple\\b", "replacement": "quả táo"}
   ],
   "critic_flags": [
     {"code": "CALQUE_KIND", "regex": "\\b(loại chuyện này|loại người này|những việc như thế này)\\b", "hint": "Tránh 'loại chuyện này/loại người này' (văn dịch máy). Sửa thành 'chuyện này' hoặc 'hạng người này'."},

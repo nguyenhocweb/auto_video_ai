@@ -159,7 +159,7 @@ export const AutomationCampaignCard: React.FC<AutomationCampaignCardProps> = ({
                 <FaMicrophone className="text-[11px] text-purple-500" /> Giọng thuyết minh:
               </span>
               <span className="font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 text-[10px] max-w-[140px] truncate">
-                {campaign.voice_name || (campaign.voice_source === "profile" ? "OmniVoice Clone" : (campaign.voice_preset?.includes("Nam") ? "Nam Minh" : "Hoài My"))}
+                {campaign.voice_name || (campaign.voice_source === "profile" ? "OmniVoice Clone" : (campaign.voice_preset?.includes("tddd") ? "Nữ Review (TDDD)" : campaign.voice_preset?.includes("Nam") ? "Nam Minh" : "Hoài My"))}
               </span>
             </div>
           )}

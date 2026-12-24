@@ -11,6 +11,7 @@ import {
   FaCheck,
 } from "react-icons/fa";
 import { DubbingMode, VoiceSource } from "@/src/features/creator/dubbing/type/dubbing.type";
+import { OFFLINE_VOICE_PRESETS } from "@/src/features/creator/dubbing/constants/voicePresets";
 import { AdaptiveVideoSpeedToggle } from "@/src/features/creator/dubbing/component/AdaptiveVideoSpeedToggle";
 import { OriginalAudioDuckingControl } from "@/src/features/creator/dubbing/component/OriginalAudioDuckingControl";
 import { LocalBrainStatusCard } from "./LocalBrainStatusCard";
@@ -34,11 +35,6 @@ interface AutoDubbingConfigPanelProps {
   origAudioDuckVolume?: number; setOrigAudioDuckVolume?: (v: number) => void;
 }
 
-const SYSTEM_VOICE_PRESETS = [
-  { id: "vi-VN-HoaiMyNeural", type: "preset" as const, name: "Hoài My", badge: "⭐ Offline .pt • 0% mất tiếng", gender: "Nữ", desc: "OmniVoice cục bộ (file .pt)", isPreset: true },
-  { id: "vi-VN-NamMinhNeural", type: "preset" as const, name: "Nam Minh", badge: "⭐ Offline .pt • 0% mất tiếng", gender: "Nam", desc: "OmniVoice cục bộ (file .pt)", isPreset: true },
-];
-
 export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
   mode, setMode, voiceSource, setVoiceSource, voicePreset, setVoicePreset,
   voiceProfileId, setVoiceProfileId, userProfiles, removeSubtitles, setRemoveSubtitles,
@@ -54,7 +50,7 @@ export const AutoDubbingConfigPanel: React.FC<AutoDubbingConfigPanelProps> = ({
     : [];
 
   const allVoices = [
-    ...SYSTEM_VOICE_PRESETS,
+    ...OFFLINE_VOICE_PRESETS,
     ...profileList.map((p: any) => {
       const pid = p.profile_id || p.id || "";
       const rawName = p.profile_name || p.name || `Hồ sơ #${pid.slice(-6)}`;

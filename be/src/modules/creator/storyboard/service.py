@@ -240,9 +240,10 @@ class StoryboardService:
         """Tổng hợp danh sách giọng đọc mặc định và các model giọng đã training."""
         voices = [
             VoiceOptionItem(id="vi-VN-HoaiMyNeural", name="Hoài My (Nữ Truyền Cảm - Offline .pt)", gender="FEMALE", type="preset"),
+            VoiceOptionItem(id="tddd_offline", name="Nữ Review Phim (TDDD - Offline .pt)", gender="FEMALE", type="preset"),
             VoiceOptionItem(id="vi-VN-NamMinhNeural", name="Nam Minh (Nam Trầm Ấm - Offline .pt)", gender="MALE", type="preset"),
         ]
-        seen = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural", "hoaimy_offline", "namminh_offline"}
+        seen = {"vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural", "hoaimy_offline", "namminh_offline", "tddd_offline"}
 
         # 1. Quét kho lưu trữ file local (VOICE_PROFILES_DIR - tức thì 0ms)
         pdir = settings.VOICE_PROFILES_DIR

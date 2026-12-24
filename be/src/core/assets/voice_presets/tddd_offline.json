@@ -1,0 +1,12 @@
+{
+  "preset_id": "tddd_offline",
+  "display_name": "Nữ Review Phim (TDDD - Offline .pt)",
+  "gender": "FEMALE",
+  "source_span_sec": "2864.8..2868.7 + 2870.0..2871.8",
+  "ref_text": "Mãi mãi không quay về cái nơi tồi tàn này. Nhưng chúng ta... Không cần nói nữa. Anh sẽ không vì họ mà ở lại đâu.",
+  "ref_duration_sec": 5.88,
+  "ref_f0_median_hz": 235.0,
+  "demo_f0_median_hz": 236.0,
+  "snr_db": 40.0,
+  "pt_bytes": 10199
+}

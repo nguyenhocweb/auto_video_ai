@@ -7,6 +7,7 @@ Script Huấn Luyện Đầu Não AI Agent Vietsub (Stage 1: QLoRA SFT -> Stage 
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import shutil
@@ -160,6 +161,10 @@ def run_local_peft_training(
         model.save_pretrained(str(output_dir))
         tok.save_pretrained(str(output_dir))
         print(f"[Stage 1 SFT] Hoàn tất (loss={report['sft_train_loss']}), đã lưu checkpoint adapter.", flush=True)
+        del sft_trainer
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     # --- STAGE 2: DPO (Củng cố bản ngữ & tẩy dịch máy) ---
     if dpo_file and Path(dpo_file).exists():
@@ -181,7 +186,7 @@ def run_local_peft_training(
             train_dataset=dpo_ds,
             args=DPOConfig(
                 output_dir=str(tmp_ckpt / "dpo"),
-                max_length=512,
+                max_length=384,
                 per_device_train_batch_size=1,
                 gradient_accumulation_steps=4,
                 beta=0.15,
@@ -201,6 +206,10 @@ def run_local_peft_training(
         report["dpo_train_loss"] = round(float(dpo_res.training_loss), 4)
         if "ref" in getattr(model, "peft_config", {}):
             model.delete_adapter("ref")
+        del dpo_trainer
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     model.config.use_cache = True
     model.save_pretrained(str(output_dir))

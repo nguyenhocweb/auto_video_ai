@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.core.config import settings
+from src.core.engines.dubbing.dataset_curriculum_helper import build_natural_dialogue_curriculum
 from src.core.engines.dubbing.eval_harness import VietsubEvalHarness, is_clean_bilingual_pair
 from src.core.engines.dubbing.glossary_rag_store import GlossaryRAGStore
 
@@ -230,6 +231,9 @@ class TrainingDatasetBuilder:
         extra_sft, extra_dpo = cls._build_slang_and_mixed_curriculum(specs, heldout_zh, train_by_cat)
         train_sft.extend(extra_sft)
         train_dpo.extend(extra_dpo)
+        nat_sft, nat_dpo = build_natural_dialogue_curriculum(heldout_zh, store, train_by_cat)
+        train_sft.extend(nat_sft)
+        train_dpo.extend(nat_dpo)
         real_chunks = cls._rescue_clean_real_chunks(real_sft_path or (out_dir / "sft_from_real_tasks.jsonl"), heldout_zh, store)
         train_sft.extend(real_chunks)
         ho_path = out_dir / "heldout_eval_30.json"
@@ -237,7 +241,7 @@ class TrainingDatasetBuilder:
         ho_path.write_text(json.dumps({"description": "30 câu thi kín (Unseen)", "items": heldout_items}, ensure_ascii=False, indent=2), encoding="utf-8")
         tr_sft_path = cls._write_jsonl(out_dir / "train_sft_clean.jsonl", train_sft)
         tr_dpo_path = cls._write_jsonl(out_dir / "train_dpo_clean.jsonl", train_dpo)
-        return {"output_dir": str(out_dir), "train_sft_file": str(tr_sft_path), "train_sft_count": len(train_sft), "advanced_sft_count": len(adv_sft), "real_clean_chunks": len(real_chunks), "train_dpo_file": str(tr_dpo_path), "train_dpo_count": len(train_dpo), "heldout_file": str(ho_path), "heldout_count": len(heldout_items)}
+        return {"output_dir": str(out_dir), "train_sft_file": str(tr_sft_path), "train_sft_count": len(train_sft), "advanced_sft_count": len(adv_sft), "natural_dialogue_sft_count": len(nat_sft), "real_clean_chunks": len(real_chunks), "train_dpo_file": str(tr_dpo_path), "train_dpo_count": len(train_dpo), "heldout_file": str(ho_path), "heldout_count": len(heldout_items)}
 
     @classmethod
     def export_from_job_records(

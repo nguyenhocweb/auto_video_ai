@@ -1,0 +1,95 @@
+{
+  "version": "1.0",
+  "source": "Curated human-translated bilingual scenes (Tui Di Dich Dao & Vietnamese drama localization patterns)",
+  "scenes": [
+    {
+      "id": "forest_partners",
+      "genre_id": "republic_mystery",
+      "genre": "Kỳ bí / Dân gian / Hội thoại đời thường",
+      "pronouns": "Đồng nghiệp bình dân: Lão Mã gọi Tráng là 'cậu - tôi / hai ta', Tráng gọi lại 'ông - tôi', buông lời chê cực gọn",
+      "turns": [
+        {"spk": "S0 (Nam trẻ)", "dur": 2.0, "zh": "老马，树上也有蛇。", "vi": "Lão Mã, trên cây cũng có rắn kìa.", "bad_vi": "Lão Mã, ở trên cây cũng tồn tại con rắn."},
+        {"spk": "S1 (Nam lớn)", "dur": 1.6, "zh": "有蛇就对了。", "vi": "Có rắn mới đúng.", "bad_vi": "Ở đây có con rắn thì mới đúng."},
+        {"spk": "S1 (Nam lớn)", "dur": 2.0, "zh": "蛇可是五大仙之一。", "vi": "Rắn là một trong Ngũ Đại Tiên đấy.", "bad_vi": "Con rắn chính là một cái Ngũ Đại Tiên."},
+        {"spk": "S0 (Nam trẻ)", "dur": 1.8, "zh": "你不怕遭报复啊？", "vi": "Ông không sợ bị báo thù à?", "bad_vi": "Bạn không sợ gặp phải báo thù sao?"},
+        {"spk": "S1 (Nam lớn)", "dur": 2.2, "zh": "这一条蛇能值半块大洋，", "vi": "Một con rắn này đáng giá nửa đồng bạc,", "bad_vi": "Một cái thanh rắn này có giá trị nửa khối đại dương,"},
+        {"spk": "S1 (Nam lớn)", "dur": 2.0, "zh": "相当于咱俩半天的工钱呢。", "vi": "bằng tiền công nửa ngày của hai ta đấy.", "bad_vi": "tương đương với tiền làm công nửa ngày của chúng bạn."},
+        {"spk": "S1 (Nam lớn)", "dur": 1.8, "zh": "你能不能有点男人样儿？", "vi": "Cậu có thể ra dáng đàn ông chút không?", "bad_vi": "Bạn có thể hay không có chút bộ dáng đàn ông?"},
+        {"spk": "S0 (Nam trẻ)", "dur": 1.9, "zh": "老马，别整我了，我可不敢。", "vi": "Lão Mã đừng trêu tôi nữa, tôi không dám đâu.", "bad_vi": "Lão Mã đừng chỉnh sửa tôi nữa, tôi không dám."},
+        {"spk": "S1 (Nam lớn)", "dur": 1.2, "zh": "切，没出息！", "vi": "Đồ hèn!", "bad_vi": "Xì, không có tiền đồ chút nào!"},
+        {"spk": "S0 (Nam trẻ)", "dur": 1.8, "zh": "老马，你别吓我了。", "vi": "Lão Mã, ông đừng dọa tôi.", "bad_vi": "Lão Mã, bạn đừng làm sợ tôi."},
+        {"spk": "S1 (Nam lớn)", "dur": 2.2, "zh": "活该你一辈子受穷！", "vi": "Đáng đời cậu nghèo cả đời!", "bad_vi": "Đáng kiếp bạn một đời chịu nghèo khổ!"},
+        {"spk": "S1 (Nam lớn)", "dur": 2.0, "zh": "抓蛇不比砍树好多了？", "vi": "Bắt rắn chẳng phải hơn đốn cây nhiều sao?", "bad_vi": "Chộp rắn không bằng chặt cây tốt nhiều sao?"}
+      ]
+    },
+    {
+      "id": "boss_and_subordinates",
+      "genre_id": "underworld_action",
+      "genre": "Hành động / Quân phiệt / Giang hồ",
+      "pronouns": "Thuộc hạ gọi chỉ huy là 'Sếp - em'; đồng đội thân gọi 'mình/bọn mình - nó', xưng khi nóng nảy 'ông đây'",
+      "turns": [
+        {"spk": "S0 (Thuộc hạ)", "dur": 2.2, "zh": "老大在三等车厢不会出什么事吧？", "vi": "Sếp ở toa hạng ba không có chuyện gì chứ?", "bad_vi": "Ông trùm ở khoang hạng ba sẽ không xảy ra sự việc gì chứ?"},
+        {"spk": "S0 (Thuộc hạ)", "dur": 1.5, "zh": "要不我过去看看？", "vi": "Hay em qua đó xem thử?", "bad_vi": "Nếu không tôi đi qua đó nhìn xem?"},
+        {"spk": "S1 (Đàn anh)", "dur": 1.8, "zh": "人家拉手亲嘴谈恋爱，", "vi": "Người ta nắm tay hôn hít yêu đương,", "bad_vi": "Người ta kéo tay hôn miệng bàn yêu đương,"},
+        {"spk": "S1 (Đàn anh)", "dur": 1.5, "zh": "你凑什么热闹啊？", "vi": "cậu chen vào làm gì?", "bad_vi": "bạn tụ tập cái náo nhiệt gì thế?"},
+        {"spk": "S1 (Đàn anh)", "dur": 2.1, "zh": "你该不会惦记上静兰小姐了吧？", "vi": "Cậu không phải để ý cô Tĩnh Lan rồi đấy chứ?", "bad_vi": "Bạn chẳng lẽ nhớ nhung lên tiểu thư Tĩnh Lan rồi sao?"},
+        {"spk": "S0 (Đồng đội)", "dur": 1.6, "zh": "他不玩咱们来啊！", "vi": "Nó không chơi thì bọn mình chơi!", "bad_vi": "Anh ấy không chơi thì chúng ta đến đi!"},
+        {"spk": "S1 (Sếp)", "dur": 1.8, "zh": "谁是外人还不一定呢。", "vi": "Ai là người ngoài còn chưa chắc đâu.", "bad_vi": "Ai là người bên ngoài còn không nhất định."},
+        {"spk": "S1 (Lính)", "dur": 1.5, "zh": "吓老子一跳！", "vi": "Làm ông đây hết hồn!", "bad_vi": "Dọa lão tử nhảy lên một cái!"},
+        {"spk": "S1 (Lính)", "dur": 2.2, "zh": "这乌七八糟画的都是啥呀？", "vi": "Mấy thứ vẽ lung tung này là gì vậy?", "bad_vi": "Mấy thứ đen bảy tám loạn vẽ này là cái gì vậy?"}
+      ]
+    },
+    {
+      "id": "doctor_boundaries_to_affection",
+      "genre_id": "ceo_romance",
+      "genre": "Tình cảm / Tâm lý kịch tính",
+      "pronouns": "Ban đầu nữ bác sĩ giữ khoảng cách lịch sự 'Tôi - Anh'; khi mở lòng chuyển mượt sang 'Anh - Em'",
+      "turns": [
+        {"spk": "S0 (Nữ)", "dur": 1.5, "zh": "你别误会。", "vi": "Anh đừng hiểu lầm.", "bad_vi": "Bạn đừng có hiểu nhầm lẫn."},
+        {"spk": "S0 (Nữ)", "dur": 2.3, "zh": "救死扶伤是医生的天职，", "vi": "Cứu người chữa bệnh là thiên chức của bác sĩ,", "bad_vi": "Cứu chết giúp thương là chức trời của bác sĩ,"},
+        {"spk": "S0 (Nữ)", "dur": 1.6, "zh": "无论是谁，无论哪个部位，", "vi": "bất kể là ai, bất kể là chỗ nào,", "bad_vi": "vô luận là ai, vô luận bộ phận nào,"},
+        {"spk": "S0 (Nữ)", "dur": 1.7, "zh": "我都一视同仁。", "vi": "tôi đều đối xử như nhau.", "bad_vi": "tôi đều nhìn một đồng nhân."},
+        {"spk": "S1 (Nam)", "dur": 2.4, "zh": "我还以为你会变得跟其他富家小姐一样看不起人。", "vi": "Anh còn tưởng em sẽ giống mấy tiểu thư nhà giàu coi thường người khác.", "bad_vi": "Tôi còn nghĩ bạn sẽ biến thành giống tiểu thư khác."},
+        {"spk": "S1 (Nam)", "dur": 1.9, "zh": "你还是小时候的样子。", "vi": "Em vẫn như hồi nhỏ.", "bad_vi": "Bạn vẫn là bộ dáng lúc nhỏ."},
+        {"spk": "S1 (Nam)", "dur": 2.3, "zh": "我是拼命地赚钱想逃离大山，", "vi": "Anh thì liều mạng kiếm tiền muốn trốn khỏi núi rừng,", "bad_vi": "Tôi liều mạng kiếm tiền muốn thoát đại sơn,"},
+        {"spk": "S0 (Nữ)", "dur": 2.4, "zh": "而你却想着回来造福乡里。", "vi": "còn em lại muốn trở về làm lợi cho quê hương.", "bad_vi": "mà bạn lại nghĩ quay về tạo phúc hương lý."},
+        {"spk": "S1 (Nam)", "dur": 2.2, "zh": "咱俩的境界可真不一样。", "vi": "Cảnh giới của hai ta khác nhau thật.", "bad_vi": "Cảnh giới của hai chúng bạn thật không giống nhau."},
+        {"spk": "S1 (Nam)", "dur": 2.3, "zh": "谢谢你让我重新认识了家乡。", "vi": "Cảm ơn em đã giúp anh nhìn lại quê hương.", "bad_vi": "Cảm ơn bạn khiến tôi quen biết lại quê hương."},
+        {"spk": "S0 (Nữ)", "dur": 2.4, "zh": "也谢谢你让我理解了万物共生。", "vi": "Cũng cảm ơn anh đã giúp em hiểu vạn vật cùng sinh tồn.", "bad_vi": "Cũng cảm ơn bạn khiến tôi hiểu vạn vật cộng sinh."}
+      ]
+    },
+    {
+      "id": "rivalry_confrontation",
+      "genre_id": "underworld_action",
+      "genre": "Đối đầu / Căng thẳng / Đe dọa",
+      "pronouns": "Kẻ ghen tuông & phản diện xưng 'Mày - Tao' gắt gỏng; người bị ép trả lời lịch sự 'Tôi - Anh' hoặc phản đòn 'Mày - Tao'",
+      "turns": [
+        {"spk": "S1 (Nam gắt)", "dur": 1.2, "zh": "你等会儿！", "vi": "Mày đợi đấy!", "bad_vi": "Bạn hãy đợi một chút nhé!"},
+        {"spk": "S1 (Nam gắt)", "dur": 2.4, "zh": "天底下那么多女人，你为什么非要跟我抢静兰？", "vi": "Trên đời biết bao nhiêu phụ nữ, sao mày cứ phải tranh Tĩnh Lan với tao?", "bad_vi": "Dưới trời nhiều phụ nữ như vậy, sao bạn tranh với tôi?"},
+        {"spk": "S0 (Nam đáp)", "dur": 1.7, "zh": "我什么时候跟你抢了？", "vi": "Tôi tranh với anh lúc nào?", "bad_vi": "Tôi lúc nào đã tranh đoạt với bạn?"},
+        {"spk": "S1 (Nam gắt)", "dur": 2.3, "zh": "静兰的心思全用在你身上了，你当我看不出来吗？", "vi": "Tâm tư của Tĩnh Lan dồn hết lên người mày, mày tưởng tao không nhìn ra à?", "bad_vi": "Tâm tư Tĩnh Lan dùng trên người bạn, bạn tưởng tôi không thấy?"},
+        {"spk": "S0 (Nam đáp)", "dur": 2.0, "zh": "她喜欢谁是她的自由。", "vi": "Cô ấy thích ai là quyền tự do của cô ấy.", "bad_vi": "Cô ấy thích ai là tự do của bạn ấy."},
+        {"spk": "S1 (Phản diện)", "dur": 1.4, "zh": "滚一边去！你算个什么东西！", "vi": "Cút sang một bên! Mày là cái thá gì!", "bad_vi": "Lăn sang bên kia! Bạn tính là cái đồ vật gì!"},
+        {"spk": "S1 (Phản diện)", "dur": 2.0, "zh": "别装高尚啦，这会儿你明白了吧？", "vi": "Đừng làm ra vẻ cao thượng nữa, giờ thì mày hiểu rồi chứ?", "bad_vi": "Đừng giả cao thượng, lúc này bạn rõ rồi sao?"},
+        {"spk": "S1 (Nam gắt)", "dur": 2.2, "zh": "这小嘎嘣豆子，走得还挺快！", "vi": "Thằng lùn này mà đi nhanh ra phết!", "bad_vi": "Hạt đậu nhỏ giòn này đi bộ thật khá nhanh!"}
+      ]
+    },
+    {
+      "id": "family_and_action_short",
+      "genre_id": "family_emotion",
+      "genre": "Gia đình / Cứu người / Nhịp gấp",
+      "pronouns": "Cha mẹ với con: 'Bố/Mẹ - Con'; chị em gái: 'Chị - Em'; cảnh sinh tử câu cực ngắn dứt khoát",
+      "turns": [
+        {"spk": "S1 (Mẹ)", "dur": 1.8, "zh": "不哭啊，来让我抱抱。", "vi": "Không khóc nhé, lại đây để mẹ bế nào.", "bad_vi": "Đừng khóc nhé, đến để cho tôi ôm một cái."},
+        {"spk": "S1 (Mẹ)", "dur": 2.1, "zh": "你说我啥时候能抱上孙子？", "vi": "Con nói xem bao giờ mẹ mới được bế cháu?", "bad_vi": "Bạn nói xem khi nào tôi có thể ôm cháu nội?"},
+        {"spk": "S0 (Con)", "dur": 1.8, "zh": "您休息一会儿再干吧，别累着了。", "vi": "Bác nghỉ một lát rồi hẳn làm, đừng để mệt.", "bad_vi": "Ngài nghỉ ngơi đầu tiên rồi làm, đừng mệt."},
+        {"spk": "S1 (Ông bố)", "dur": 1.7, "zh": "没事，爹老当益壮。", "vi": "Không sao, ta già nhưng còn khỏe lắm.", "bad_vi": "Không việc gì, bố già nhưng vẫn cường tráng."},
+        {"spk": "S0 (Em gái)", "dur": 1.8, "zh": "阿紫姐，谢谢你救了我。", "vi": "Chị A Tử, cảm ơn chị đã cứu em.", "bad_vi": "Chị A Tử ơi, cảm ơn bạn đã cứu lấy tôi."},
+        {"spk": "S0 (Em)", "dur": 1.3, "zh": "快走！快关窗！", "vi": "Chạy mau! Mau đóng cửa sổ!", "bad_vi": "Hãy nhanh chóng chạy đi và đóng cửa sổ lại ngay!"},
+        {"spk": "S1 (Nữ)", "dur": 1.4, "zh": "你别管我！快往后撤！", "vi": "Anh đừng lo cho tôi! Mau lùi lại!", "bad_vi": "Bạn đừng quản lý tôi! Nhanh chóng rút về sau!"},
+        {"spk": "S0 (Bệnh nhân)", "dur": 1.7, "zh": "别废话，快吃！吃越多越好！", "vi": "Đừng nói nhảm, ăn mau! Ăn càng nhiều càng tốt!", "bad_vi": "Đừng phế thoại, nhanh tiêu thụ! Ăn càng nhiều càng tốt!"},
+        {"spk": "S1 (Nam)", "dur": 1.9, "zh": "酒壮怂人胆吧你！", "vi": "Rượu vào cho kẻ hèn thêm gan thì có!", "bad_vi": "Rượu làm mạnh gan người nhát phải không bạn!"}
+      ]
+    }
+  ]
+}

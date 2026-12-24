@@ -30,6 +30,7 @@ class MultimodalFusionEngine:
 
         stitched: List[Dict[str, Any]] = []
         curr = dict(ocr_segments[0])
+        clause_gid = 0
         sentence_end_punc = re.compile(r"[。！？!?；;]$")
         unclosed_clause_tail = re.compile(r"(?:虽然|如果|因为|只要|不仅|既然|为了|哪怕|就算|但是|而且|可是|的|了|着|地)$")
         opening_clause_head = re.compile(r"^(?:虽然|尽管|如果|要是|因为|既然|只要|只有|哪怕|就算|不管|无论)")
@@ -72,8 +73,16 @@ class MultimodalFusionEngine:
                 curr["end"] = next_seg["end"]
                 curr["duration"] = round(curr["end"] - curr["start"], 2)
             else:
+                next_copy = dict(next_seg)
+                if is_clause_pair and gap <= max_gap_sec * 1.6 and not sentence_end_punc.search(curr_text):
+                    gid = curr.get("clause_group_id")
+                    if gid is None:
+                        clause_gid += 1
+                        gid = clause_gid
+                    curr["clause_group_id"] = gid
+                    next_copy["clause_group_id"] = gid
                 stitched.append(curr)
-                curr = dict(next_seg)
+                curr = next_copy
 
         stitched.append(curr)
         return stitched
@@ -133,14 +142,17 @@ class MultimodalFusionEngine:
                 if abs(a_end - ocr_end) <= 0.8:
                     final_end = max(ocr_end, a_end)
 
-            fused.append({
+            fused_row = {
                 "start": round(final_start, 2),
                 "end": round(final_end, 2),
                 "duration": round(final_end - final_start, 2),
                 "text_origin": ocr_text,
                 "text_translated": "",
                 "source": "ocr_groundtruth",
-            })
+            }
+            if ocr.get("clause_group_id") is not None:
+                fused_row["clause_group_id"] = ocr["clause_group_id"]
+            fused.append(fused_row)
 
         # Bước 3: Thu nạp các đoạn thoại ASR thực tế không có chữ trên màn hình (Unsubtitled Audio)
         for a_idx, asr in enumerate(asr_segments):

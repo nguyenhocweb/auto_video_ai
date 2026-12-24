@@ -22,6 +22,14 @@ __all__ = [
 ]
 
 BUILTIN_PRESET_SPECS: Dict[str, Dict[str, Any]] = {
+    "tddd_offline": {
+        "legacy_id": "tddd_offline",
+        "filename": "tddd_offline.pt",
+        "display_name": "Nữ Review Phim (TDDD - Offline .pt)",
+        "short_name": "Nữ Review (TDDD)",
+        "gender": "FEMALE",
+        "aliases": {"tddd_offline", "tddd_narrator", "tddd", "preset_tddd"},
+    },
     "hoaimy_offline": {
         "legacy_id": "vi-VN-HoaiMyNeural",
         "filename": "hoaimy_offline.pt",
@@ -57,6 +65,8 @@ def resolve_builtin_preset_key(voice_or_profile: Optional[str]) -> Optional[str]
             return key
     if "hoaimy" in raw or "hoai_my" in raw:
         return "hoaimy_offline"
+    if "tddd" in raw:
+        return "tddd_offline"
     if "namminh" in raw or "nam_minh" in raw:
         return "namminh_offline"
     return None
@@ -80,7 +90,7 @@ def resolve_builtin_preset_pt_path(voice_or_profile: Optional[str]) -> Optional[
 
 def infer_gender_from_voice(voice_or_profile: Optional[str]) -> str:
     raw = str(voice_or_profile or "").strip().lower()
-    if any(tok in raw for tok in ("hoaimy", "hoai_my", "female", "nu_")):
+    if any(tok in raw for tok in ("hoaimy", "hoai_my", "tddd", "female", "nu_")):
         return "FEMALE"
     return "MALE"
 

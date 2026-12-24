@@ -61,6 +61,13 @@
       "pronouns": "Tôi - Cậu/Ông bạn/Anh em (người kể chuyện và bạn bè), Hắn/Gã đó (quái vật/kẻ địch). CẤM dịch 'tôi - bạn' cứng nhắc và CẤM bịa tên nhân vật lạ."
     },
     {
+      "id": "republic_mystery",
+      "name": "Dân quốc / Kỳ bí / Phim truyền hình",
+      "keywords": ["五大仙", "蛇王", "大洋", "乡里", "车厢", "银票", "山村", "灵性", "老马", "老爷", "少爷", "报复"],
+      "default_style": "cinematic_standard",
+      "pronouns": "Linh hoạt theo vai vế cảnh quay: Thuộc hạ-Sếp ('Em-Sếp'), Bạn làm cùng ('Ông-Tôi' / 'Cậu-Tôi'), Tình cảm ('Anh-Em'), Đối đầu gắt ('Mày-Tao'), Gia đình ('Bố/Mẹ-Con'). CẤM dùng 'Tôi-Bạn'."
+    },
+    {
       "id": "daily_comedy",
       "name": "Đời thường / Hài Douyin / Khẩu ngữ",
       "keywords": ["搞笑", "冤种", "离谱", "社死", "闺蜜", "室友", "相亲", "买单", "外卖", "打游戏", "真香"],

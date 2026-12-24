@@ -101,9 +101,10 @@ def is_hallucinated_segment(
         logger.info(f"Phát hiện lặp từ vô nghĩa: '{clean_txt}' ({duration:.2f}s)")
         return True
 
-    # 5. No-speech probability quá cao (> 0.65)
-    if no_speech_prob is not None and no_speech_prob > 0.65:
-        logger.info(f"Loại bỏ phân đoạn no_speech_prob={no_speech_prob:.2f} > 0.65: '{clean_txt}'")
+    # 5. No-speech probability quá cao (chặt hơn với tiếng đệm ngắn <= 4 chữ, nới nhẹ lên 0.75 với câu dài >= 5 chữ có nhạc nền)
+    no_speech_limit = 0.75 if char_count >= 5 else 0.65
+    if no_speech_prob is not None and no_speech_prob > no_speech_limit:
+        logger.info(f"Loại bỏ phân đoạn no_speech_prob={no_speech_prob:.2f} > {no_speech_limit:.2f}: '{clean_txt}'")
         return True
 
     # 6. Tỷ lệ ký tự / thời lượng bất thường (Vụ án '把这' 17.5s hoặc '暖和' 27.8s)
@@ -138,6 +139,7 @@ def filter_repeated_hallucination_segments(segments: List[Dict[str, Any]]) -> Li
     # 1. Thống kê tần suất xuất hiện toàn cục của các câu thoại
     all_norms = [_norm(s.get("text_origin", "")) for s in segments]
     global_counts = Counter(n for n in all_norms if n)
+    repeat_threshold = max(5, len(segments) // 25)
 
     # 2. Lọc chuỗi lặp liên tiếp và lặp bất thường
     pruned: List[Dict[str, Any]] = []
@@ -149,8 +151,8 @@ def filter_repeated_hallucination_segments(segments: List[Dict[str, Any]]) -> Li
         if not norm:
             continue
 
-        # Câu ngắn (<= 6 chữ) mà xuất hiện trên 4 lần trong video -> 99.9% là ảo giác vòng lặp Whisper
-        if len(norm) <= 6 and global_counts[norm] >= 4:
+        # Câu cực ngắn (<= 6 chữ) lặp bất thường vượt ngưỡng tỷ lệ thời lượng -> ảo giác vòng lặp Whisper
+        if len(norm) <= 6 and global_counts[norm] >= repeat_threshold:
             logger.warning(
                 f"Loại bỏ câu thoại lặp bất thường toàn cục ({global_counts[norm]} lần): '{seg.get('text_origin')}'"
             )

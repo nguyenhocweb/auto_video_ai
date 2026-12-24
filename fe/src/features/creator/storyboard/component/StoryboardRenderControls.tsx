@@ -53,6 +53,7 @@ export const StoryboardRenderControls: React.FC<StoryboardRenderControlsProps> =
               ) : (
                 <>
                   <option value="vi-VN-HoaiMyNeural">Hoài My (Nữ Truyền Cảm - Offline .pt)</option>
+                  <option value="tddd_offline">Nữ Review Phim (TDDD - Offline .pt)</option>
                   <option value="vi-VN-NamMinhNeural">Nam Minh (Nam Trầm Ấm - Offline .pt)</option>
                 </>
               )}

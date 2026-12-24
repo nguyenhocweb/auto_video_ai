@@ -3,6 +3,7 @@
 import React from "react";
 import { FaUserAstronaut, FaVolumeUp, FaSlidersH, FaRobot } from "react-icons/fa";
 import { VoiceSource } from "../type/dubbing.type";
+import { OFFLINE_VOICE_PRESETS } from "../constants/voicePresets";
 import { useDubbingProfiles } from "../hook/useDubbingProfiles";
 
 interface VoiceProfileSelectorProps {
@@ -31,21 +32,7 @@ export const VoiceProfileSelector: React.FC<VoiceProfileSelectorProps> = ({
   onChangeVoiceVolume,
 }) => {
   const { data: userProfiles, isLoading: isLoadingProfiles } = useDubbingProfiles();
-
-  const presetVoices = [
-    {
-      id: "vi-VN-HoaiMyNeural",
-      name: "Hoài My (Nữ Truyền Cảm • Offline .pt)",
-      gender: "Nữ",
-      desc: "Chạy 100% cục bộ bằng file .pt, không phụ thuộc mạng, 0% mất tiếng",
-    },
-    {
-      id: "vi-VN-NamMinhNeural",
-      name: "Nam Minh (Nam Trầm Ấm • Offline .pt)",
-      gender: "Nam",
-      desc: "Chạy 100% cục bộ bằng file .pt, phù hợp review phim & kể chuyện",
-    },
-  ];
+  const presetVoices = OFFLINE_VOICE_PRESETS.map((v) => ({ id: v.id, name: v.fullName, gender: v.gender, desc: v.desc }));
 
   return (
     <div className="rounded-xl border border-gray-200/90 bg-white p-5 space-y-5 shadow-xs">
