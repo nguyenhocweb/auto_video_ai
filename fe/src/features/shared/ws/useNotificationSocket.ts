@@ -168,6 +168,7 @@ export const useNotificationSocket = () => {
               };
             });
             queryClient.invalidateQueries({ queryKey: ["dubbing_history"] });
+            queryClient.invalidateQueries({ queryKey: ["dubbing_script", job_id] });
           } else if (payload.event === "DUBBING_COMPLETED") {
             const { job_id, video_url, cloudinary_url } = payload.data;
             toast.success("Xử lý video hoàn tất 100%!", {
@@ -193,6 +194,7 @@ export const useNotificationSocket = () => {
               };
             });
             queryClient.invalidateQueries({ queryKey: ["dubbing_history"] });
+            queryClient.invalidateQueries({ queryKey: ["dubbing_script", job_id] });
           } else if (payload.event === "AUTOMATION_CYCLE_STARTED") {
             queryClient.invalidateQueries({ queryKey: ["creator", "automation-campaigns"] });
           } else if (payload.event === "AUTOMATION_POSTED_SUCCESS") {

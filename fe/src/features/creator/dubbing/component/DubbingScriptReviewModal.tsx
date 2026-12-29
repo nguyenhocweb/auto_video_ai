@@ -10,6 +10,7 @@ import {
   FaRocket,
   FaSave,
   FaSpinner,
+  FaSyncAlt,
   FaTimes,
 } from "react-icons/fa";
 import { ConfirmModal } from "@/src/core/components/layout/public-ConfirmModal";
@@ -67,14 +68,26 @@ export const DubbingScriptReviewModal: React.FC<DubbingScriptReviewModalProps> =
               <p className="text-xs text-slate-500 truncate">{st.scriptData?.title || "Đang tải kịch bản..."}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={st.handleRequestClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition-colors"
-            title="Đóng trình xem kịch bản"
-          >
-            <FaTimes className="text-xs" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => st.refetch()}
+              disabled={st.isFetching}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors disabled:opacity-50"
+              title="Tải lại kịch bản mới nhất từ máy chủ"
+            >
+              <FaSyncAlt className={`text-[10px] ${st.isFetching ? "animate-spin" : ""}`} />
+              Tải lại
+            </button>
+            <button
+              type="button"
+              onClick={st.handleRequestClose}
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 transition-colors"
+              title="Đóng trình xem kịch bản"
+            >
+              <FaTimes className="text-xs" />
+            </button>
+          </div>
         </div>
 
         {st.showVideoPreview && st.previewVideoUrl && (
@@ -125,6 +138,35 @@ export const DubbingScriptReviewModal: React.FC<DubbingScriptReviewModalProps> =
                 className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
               >
                 Thử tải lại
+              </button>
+            </div>
+          ) : isJobRunning && st.draftSegments.length === 0 ? (
+            <div className="py-16 px-6 text-center text-slate-600 space-y-3">
+              <FaSpinner className="animate-spin text-2xl text-blue-600 mx-auto" />
+              <p className="text-sm font-bold text-slate-900">
+                AI đang bóc tách &amp; dịch kịch bản ({st.scriptData?.progress_percent || 0}%)
+              </p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                {st.scriptData?.progress_step || "Vui lòng đợi quá trình dịch hoàn tất — kịch bản sẽ tự động hiển thị tại đây."}
+              </p>
+              <button
+                type="button"
+                onClick={() => st.refetch()}
+                className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
+              >
+                Kiểm tra lại ngay
+              </button>
+            </div>
+          ) : st.draftSegments.length === 0 ? (
+            <div className="py-16 px-6 text-center text-slate-500 space-y-2.5">
+              <p className="text-sm font-semibold text-slate-700">Chưa có dữ liệu kịch bản cho tác vụ này</p>
+              <p className="text-xs">Nếu video vừa dịch xong, hãy bấm Tải lại để nạp toàn bộ các đoạn thoại.</p>
+              <button
+                type="button"
+                onClick={() => st.refetch()}
+                className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"
+              >
+                Tải lại kịch bản
               </button>
             </div>
           ) : st.pagedSegments.length === 0 ? (

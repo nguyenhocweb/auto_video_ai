@@ -44,8 +44,7 @@ export const EditFinishedVideoRow: React.FC<EditFinishedVideoRowProps> = ({
   const canOpenScript =
     item.status === "awaiting_review" ||
     item.status === "completed" ||
-    (item.segments_count ?? 0) > 0 ||
-    Boolean(item.subtitle_srt_url);
+    (item.status === "failed" && ((item.segments_count ?? 0) > 0 || Boolean(item.subtitle_srt_url)));
 
   return (
     <tr className="hover:bg-slate-50/80 transition-colors">

@@ -131,7 +131,7 @@ export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ jo
           {/* Nút Thao Tác Tải File & Xem Kịch Bản */}
           {(videoUrl || (onOpenScript && job.mode !== "download_only")) && (
             <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-gray-100 pb-4">
-              {onOpenScript && job.mode !== "download_only" && (job.status === "awaiting_review" || job.status === "completed" || (job.segments_count ?? 0) > 0) && (
+              {onOpenScript && job.mode !== "download_only" && (job.status === "awaiting_review" || job.status === "completed") && (
                 <button
                   type="button"
                   onClick={() => onOpenScript(job.id)}

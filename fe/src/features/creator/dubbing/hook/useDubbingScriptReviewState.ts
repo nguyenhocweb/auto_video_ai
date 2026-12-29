@@ -31,7 +31,7 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const debouncedSearch = useDebounce({ value: searchQuery, delay: 250 });
-  const { data: scriptData, isLoading, isError, error, refetch } = useGetDubbingScript(jobId);
+  const { data: scriptData, isLoading, isFetching, isError, error, refetch } = useGetDubbingScript(jobId);
   const feedbackMutation = useSubmitPreferenceFeedback();
 
   const updateMutation = useUpdateDubbingScript((saved) => {
@@ -44,6 +44,15 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
     setHasUnsavedChanges(false);
     onClose();
   });
+
+  useEffect(() => {
+    setSearchQuery("");
+    setFilterMode("all");
+    setShowReplaceBar(false);
+    setHasUnsavedChanges(false);
+    setUndoSnapshot(null);
+    setPage(1);
+  }, [jobId]);
 
   useEffect(() => {
     if (!scriptData) return;
@@ -195,7 +204,7 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
   };
 
   return {
-    scriptData, isLoading, isError, error, refetch,
+    scriptData, isLoading, isFetching, isError, error, refetch,
     draftSegments, baselineMap, filteredSegments, pagedSegments, indexLookup,
     issueCount, editedCount, previewVideoUrl, videoRef,
     searchQuery, setSearchQuery, filterMode, setFilterMode,

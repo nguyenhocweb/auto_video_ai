@@ -150,7 +150,7 @@ export const DubbingJobsTable: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        {item.mode !== "download_only" && (item.status === "awaiting_review" || item.status === "completed" || (item.segments_count ?? 0) > 0) && (
+                        {item.mode !== "download_only" && (item.status === "awaiting_review" || item.status === "completed") && (
                           <button
                             type="button"
                             onClick={() => setScriptReviewJobId(item.id)}

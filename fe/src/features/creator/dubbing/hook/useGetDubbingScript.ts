@@ -8,6 +8,15 @@ export const useGetDubbingScript = (jobId: string | null) => {
     queryFn: () => getDubbingScriptService(jobId as string),
     enabled: Boolean(jobId),
     staleTime: 60 * 1000,
+    refetchOnMount: "always",
     retry: 1,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data) return false;
+      if (data.status === "pending" || data.status === "processing") {
+        return 2500;
+      }
+      return false;
+    },
   });
 };
