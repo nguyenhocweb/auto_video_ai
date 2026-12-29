@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FaClock, FaSpinner, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+import { FaClock, FaSpinner, FaCheckCircle, FaExclamationCircle, FaFileAlt } from "react-icons/fa";
 import { DubbingHistoryItem } from "@/src/features/creator/dubbing/type/dubbing.type";
 
 interface DubbingStatusBadgeProps {
@@ -34,6 +34,20 @@ export const DubbingStatusBadge: React.FC<DubbingStatusBadgeProps> = ({ item }) 
           />
         </div>
         <span className="text-[10px] text-gray-600 truncate">{item.progress_step}</span>
+      </div>
+    );
+  }
+
+  if (item.status === "awaiting_review") {
+    return (
+      <div className="flex flex-col gap-1 min-w-[170px]">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold w-fit">
+          <FaFileAlt className="text-indigo-600 text-[10px]" />
+          Chờ Duyệt Kịch Bản
+        </span>
+        <span className="text-[10px] text-indigo-600 truncate max-w-[230px]" title={item.progress_step}>
+          {item.progress_step || "Đã dịch xong — bấm duyệt kịch bản để tiếp tục"}
+        </span>
       </div>
     );
   }

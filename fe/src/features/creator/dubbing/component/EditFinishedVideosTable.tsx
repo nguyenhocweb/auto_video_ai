@@ -11,6 +11,7 @@ import { ConfirmModal } from "@/src/core/components/layout/public-ConfirmModal";
 import { DubbingHistoryItem } from "@/src/features/creator/dubbing/type/dubbing.type";
 import { DubbingVideoPreviewModal } from "@/src/features/creator/video/component/DubbingVideoPreviewModal";
 import { DubbingJobDetailModal } from "@/src/features/creator/video/component/DubbingJobDetailModal";
+import { DubbingScriptReviewModal } from "./DubbingScriptReviewModal";
 import { EditFinishedVideoRow } from "./EditFinishedVideoRow";
 
 export const EditFinishedVideosTable: React.FC = () => {
@@ -19,6 +20,7 @@ export const EditFinishedVideosTable: React.FC = () => {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
   const [selectedDetailJob, setSelectedDetailJob] = useState<DubbingHistoryItem | null>(null);
+  const [scriptReviewJobId, setScriptReviewJobId] = useState<string | null>(null);
 
   useNotificationSocket();
   const { data, isLoading, isError, error, refetch } = useDubbingHistory(page, limit);
@@ -99,6 +101,7 @@ export const EditFinishedVideosTable: React.FC = () => {
                   item={item}
                   isRetrying={retryMutation.isPending}
                   onSelectDetail={setSelectedDetailJob}
+                  onOpenScript={setScriptReviewJobId}
                   onWatchNow={setPreviewVideoUrl}
                   onRetry={(id) => retryMutation.mutate(id)}
                   onDelete={setDeleteTargetId}
@@ -136,7 +139,15 @@ export const EditFinishedVideosTable: React.FC = () => {
       )}
 
       <DubbingVideoPreviewModal url={previewVideoUrl} onClose={() => setPreviewVideoUrl(null)} />
-      <DubbingJobDetailModal job={selectedDetailJob} onClose={() => setSelectedDetailJob(null)} />
+      <DubbingJobDetailModal
+        job={selectedDetailJob}
+        onClose={() => setSelectedDetailJob(null)}
+        onOpenScript={(id) => {
+          setSelectedDetailJob(null);
+          setScriptReviewJobId(id);
+        }}
+      />
+      <DubbingScriptReviewModal jobId={scriptReviewJobId} onClose={() => setScriptReviewJobId(null)} />
 
       <ConfirmModal
         isOpen={!!deleteTargetId}

@@ -141,6 +141,8 @@ export const EditVideoStudio: React.FC = () => {
           onChangeVoiceVolume={s.setVoiceVolume}
           removeSubtitles={s.removeSubtitles}
           onChangeRemoveSubtitles={s.setRemoveSubtitles}
+          useOcr={s.useOcr}
+          onChangeUseOcr={s.setUseOcr}
           fontSize={s.fontSize}
           onChangeFontSize={s.setFontSize}
           stylePreset={s.stylePreset}
@@ -172,14 +174,38 @@ export const EditVideoStudio: React.FC = () => {
         />
 
         {s.workflowTab === "auto" ? (
-          <div className="flex justify-end pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            {s.mode !== "download_only" ? (
+              <label className="flex items-start gap-2.5 cursor-pointer select-none bg-indigo-50/60 border border-indigo-200/80 rounded-xl px-3.5 py-2.5 flex-1">
+                <input
+                  type="checkbox"
+                  checked={s.pauseAfterTranslate}
+                  onChange={(e) => s.setPauseAfterTranslate(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-indigo-600 cursor-pointer shrink-0"
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-indigo-950">
+                    Dừng lại để xem &amp; chỉnh sửa kịch bản sau khi dịch xong
+                  </span>
+                  <span className="block text-[11px] text-indigo-700/90">
+                    Xem từng mốc giây, văn bản gốc và bản dịch để chỉnh sửa rồi mới bấm lồng tiếng &amp; render
+                  </span>
+                </div>
+              </label>
+            ) : (
+              <div />
+            )}
             <button
               type="submit"
               disabled={s.isBusy}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
             >
               {s.isAutoPending ? <FaSpinner className="animate-spin" /> : <FaRocket />}
-              <span>Bắt Đầu Edit &amp; Lưu Cloudinary</span>
+              <span>
+                {s.pauseAfterTranslate && s.mode !== "download_only"
+                  ? "Dịch Kịch Bản & Dừng Duyệt"
+                  : "Bắt Đầu Edit & Lưu Cloudinary"}
+              </span>
             </button>
           </div>
         ) : (

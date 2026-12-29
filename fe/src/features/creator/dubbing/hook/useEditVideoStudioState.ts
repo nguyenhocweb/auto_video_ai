@@ -11,7 +11,7 @@ import { useSubmitPreferenceFeedback } from "./useSubmitPreferenceFeedback";
 import { useBlurOverlayState } from "./useBlurOverlayState";
 import { extractPreferenceFeedbackEdits } from "../service/dubbing.feedback.service";
 import { DubbingJobResponse, DubbingMode, SubtitleSegment, VoiceSource } from "../type/dubbing.type";
-import { formatOfflinePresetName } from "../constants/voicePresets";
+import { resolveDubbingVoiceDisplay } from "../constants/voicePresets";
 import { editVideoUrlSchema } from "../schema/dubbing.schema";
 
 export const useEditVideoStudioState = () => {
@@ -26,10 +26,12 @@ export const useEditVideoStudioState = () => {
   const [voicePreset, setVoicePreset] = useState<string>("vi-VN-HoaiMyNeural");
   const [voiceProfileId, setVoiceProfileId] = useState<string>("");
   const [removeSubtitles, setRemoveSubtitles] = useState<boolean>(true);
+  const [useOcr, setUseOcr] = useState<boolean>(true);
   const [fontSize, setFontSize] = useState<number>(32);
   const [voiceVolume, setVoiceVolume] = useState<number>(1.0);
   const [stylePreset, setStylePreset] = useState<string>("natural_genz");
   const [translationMode, setTranslationMode] = useState<string>("local_agent");
+  const [pauseAfterTranslate, setPauseAfterTranslate] = useState<boolean>(true);
   const [adaptiveVideoSpeed, setAdaptiveVideoSpeed] = useState<boolean>(false);
   const [minVideoSpeed, setMinVideoSpeed] = useState<number>(0.65);
   const [keepOrigAudio, setKeepOrigAudio] = useState<boolean>(true);
@@ -76,20 +78,7 @@ export const useEditVideoStudioState = () => {
     });
   };
 
-  const resolveVoiceDisplay = () => {
-    if (voiceSource === "preset") {
-      return {
-        activePreset: voicePreset,
-        voiceName: formatOfflinePresetName(voicePreset),
-      };
-    }
-    const list = Array.isArray(userProfiles) ? userProfiles : [];
-    const found = list.find((p: any) => (p.profile_id || p.id) === voiceProfileId);
-    return {
-      activePreset: "",
-      voiceName: found?.profile_name || (voiceProfileId ? `Giọng Cá Nhân (#${voiceProfileId.slice(-4)})` : "Giọng Cá Nhân"),
-    };
-  };
+  const resolveVoiceDisplay = () => resolveDubbingVoiceDisplay(voiceSource, voicePreset, voiceProfileId, userProfiles);
 
   const validateUrlOrToast = (): string | null => {
     const parsed = editVideoUrlSchema.safeParse({ url: videoUrl });
@@ -124,6 +113,7 @@ export const useEditVideoStudioState = () => {
         voice_profile_id: voiceProfileId || undefined,
         voice_name: voiceName,
         remove_subtitles: removeSubtitles,
+        use_ocr: useOcr,
         blur_mode: blurState.blurMode,
         manual_blur_boxes: blurState.blurMode === "manual" ? blurState.serializeBoxes() : [],
         blur_radius: blurState.blurRadius,
@@ -140,10 +130,15 @@ export const useEditVideoStudioState = () => {
         orig_audio_duck_volume: origAudioDuckVolume,
         style_preset: stylePreset,
         translation_mode: translationMode,
+        pause_after_translate: mode !== "download_only" ? pauseAfterTranslate : false,
       },
       {
         onSuccess: () => {
-          toast.success("Đã gửi video lên Server AI máy cá nhân! Theo dõi tiến trình ở bảng bên dưới.");
+          toast.success(
+            pauseAfterTranslate && mode !== "download_only"
+              ? "Đã gửi video! Hệ thống sẽ dịch xong rồi dừng để bạn xem & chỉnh sửa kịch bản trước khi render."
+              : "Đã gửi video lên Server AI máy cá nhân! Theo dõi tiến trình ở bảng bên dưới."
+          );
           setVideoUrl("");
         },
         onError: (err: any) => {
@@ -161,6 +156,7 @@ export const useEditVideoStudioState = () => {
         video_url: resolvedUrl || blurState.previewInfo?.resolved_video_url || cleanUrl,
         language: "zh",
         model_size: "base",
+        use_ocr: useOcr,
       });
       const activeVideoUrl = tr.resolved_video_url || resolvedUrl || tr.video_url || cleanUrl;
       setResolvedUrl(activeVideoUrl);
@@ -204,6 +200,7 @@ export const useEditVideoStudioState = () => {
         bgm_volume: bgmVolume,
         voice_volume: voiceVolume,
         remove_subtitles: removeSubtitles,
+        use_ocr: useOcr,
         blur_mode: blurState.blurMode,
         manual_blur_boxes: blurState.blurMode === "manual" ? blurState.serializeBoxes() : [],
         blur_radius: blurState.blurRadius,
@@ -266,10 +263,12 @@ export const useEditVideoStudioState = () => {
     voicePreset, setVoicePreset,
     voiceProfileId, setVoiceProfileId,
     removeSubtitles, setRemoveSubtitles,
+    useOcr, setUseOcr,
     fontSize, setFontSize,
     voiceVolume, setVoiceVolume,
     stylePreset, setStylePreset,
     translationMode, setTranslationMode,
+    pauseAfterTranslate, setPauseAfterTranslate,
     adaptiveVideoSpeed, setAdaptiveVideoSpeed,
     minVideoSpeed, setMinVideoSpeed,
     keepOrigAudio, setKeepOrigAudio,

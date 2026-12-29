@@ -16,6 +16,7 @@ import {
   FaCheckCircle,
   FaSpinner,
   FaExclamationCircle,
+  FaFileAlt,
 } from "react-icons/fa";
 import { toast } from "sonner";
 import { DubbingHistoryItem } from "@/src/features/creator/dubbing/type/dubbing.type";
@@ -26,9 +27,10 @@ import { resolveDubbingMediaUrl } from "@/src/features/creator/dubbing/service/d
 interface DubbingJobDetailModalProps {
   job: DubbingHistoryItem | null;
   onClose: () => void;
+  onOpenScript?: (jobId: string) => void;
 }
 
-export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ job, onClose }) => {
+export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ job, onClose, onOpenScript }) => {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -126,16 +128,27 @@ export const DubbingJobDetailModal: React.FC<DubbingJobDetailModalProps> = ({ jo
             )}
           </div>
 
-          {/* Nút Thao Tác Tải File */}
-          {videoUrl && (
+          {/* Nút Thao Tác Tải File & Xem Kịch Bản */}
+          {(videoUrl || (onOpenScript && job.mode !== "download_only")) && (
             <div className="flex flex-wrap items-center gap-2 pt-1 border-b border-gray-100 pb-4">
-              <button
-                type="button"
-                onClick={() => downloadFileWithPicker(getFullUrl(videoUrl), `video_${job.id.slice(-6)}.mp4`, "mp4")}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition"
-              >
-                <FaDownload /> Tải Video MP4
-              </button>
+              {onOpenScript && job.mode !== "download_only" && (job.status === "awaiting_review" || job.status === "completed" || (job.segments_count ?? 0) > 0) && (
+                <button
+                  type="button"
+                  onClick={() => onOpenScript(job.id)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 transition"
+                >
+                  <FaFileAlt /> {job.status === "awaiting_review" ? "Duyệt & Sửa Kịch Bản" : "Xem / Sửa Kịch Bản"}
+                </button>
+              )}
+              {videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => downloadFileWithPicker(getFullUrl(videoUrl), `video_${job.id.slice(-6)}.mp4`, "mp4")}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 transition"
+                >
+                  <FaDownload /> Tải Video MP4
+                </button>
+              )}
               {job.subtitle_srt_url && (
                 <button
                   type="button"

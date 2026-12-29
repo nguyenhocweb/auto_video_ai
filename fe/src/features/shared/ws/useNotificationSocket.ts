@@ -19,6 +19,7 @@ interface WsNotificationEvent {
     cloudinary_url?: string;
     step?: string;
     percent?: number;
+    segments_count?: number;
     duration_seconds?: number;
     error?: string;
     message?: string;
@@ -143,6 +144,30 @@ export const useNotificationSocket = () => {
                 ),
               };
             });
+          } else if (payload.event === "DUBBING_AWAITING_REVIEW") {
+            const { job_id, step, segments_count } = payload.data;
+            toast.success(
+              `Đã dịch xong ${segments_count || ""} câu! Bấm "Duyệt & Sửa kịch bản" để kiểm tra trước khi render.`,
+              { id: `ws-dub-review-${job_id}`, duration: 7000 }
+            );
+            queryClient.setQueriesData({ queryKey: ["dubbing_history"] }, (old: any) => {
+              if (!old || !old.items) return old;
+              return {
+                ...old,
+                items: old.items.map((item: any) =>
+                  item.id === job_id
+                    ? {
+                        ...item,
+                        status: "awaiting_review",
+                        progress_step: step || "Đã dịch xong — chờ duyệt kịch bản",
+                        progress_percent: 72,
+                        segments_count: segments_count ?? item.segments_count,
+                      }
+                    : item
+                ),
+              };
+            });
+            queryClient.invalidateQueries({ queryKey: ["dubbing_history"] });
           } else if (payload.event === "DUBBING_COMPLETED") {
             const { job_id, video_url, cloudinary_url } = payload.data;
             toast.success("Xử lý video hoàn tất 100%!", {
@@ -206,20 +231,6 @@ export const useNotificationSocket = () => {
               };
             });
             queryClient.invalidateQueries({ queryKey: ["dubbing_history"] });
-          } else if (payload.event === "AUTOMATION_CYCLE_STARTED") {
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-campaigns"] });
-          } else if (payload.event === "AUTOMATION_POSTED_SUCCESS") {
-            toast.success(
-              `[Auto Reels] Đã tự động xuất bản video "${payload.data.video_title || "Mới"}" lên Facebook!`,
-              { duration: 5000 }
-            );
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-campaigns"] });
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-logs"] });
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-posted-videos"] });
-          } else if (payload.event === "AUTOMATION_CYCLE_COMPLETED") {
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-campaigns"] });
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-logs"] });
-            queryClient.invalidateQueries({ queryKey: ["creator", "automation-posted-videos"] });
           }
           if (
             payload.event === "NOTIFICATION_NEW" &&

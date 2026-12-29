@@ -49,3 +49,20 @@ export function formatOfflinePresetName(voicePreset?: string): string {
   if (key.includes("namminh") || key.includes("nam")) return "Nam Minh (Nam Trầm Ấm)";
   return "Hoài My (Nữ Truyền Cảm)";
 }
+
+export function resolveDubbingVoiceDisplay(
+  voiceSource: string,
+  voicePreset: string,
+  voiceProfileId: string,
+  userProfiles?: Array<{ profile_id?: string; id?: string; profile_name?: string }>
+) {
+  if (voiceSource === "preset") {
+    return { activePreset: voicePreset, voiceName: formatOfflinePresetName(voicePreset) };
+  }
+  const list = Array.isArray(userProfiles) ? userProfiles : [];
+  const found = list.find((p) => (p.profile_id || p.id) === voiceProfileId);
+  return {
+    activePreset: "",
+    voiceName: found?.profile_name || (voiceProfileId ? `Giọng Cá Nhân (#${voiceProfileId.slice(-4)})` : "Giọng Cá Nhân"),
+  };
+}

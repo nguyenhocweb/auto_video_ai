@@ -37,12 +37,16 @@ export interface SubtitleSegment {
   duration: number;
   text_origin: string;
   text_translated: string;
+  source?: string | null;
+  speaker_cue?: string | null;
+  utterance_mode?: string | null;
 }
 
 export interface DubbingTranscribePayload {
   video_url: string;
   language?: string;
   model_size?: string;
+  use_ocr?: boolean;
 }
 
 export interface DubbingTranscribeResponse {
@@ -103,6 +107,7 @@ export interface DubbingRenderPayload {
   bgm_volume: number;
   voice_volume: number;
   remove_subtitles?: boolean;
+  use_ocr?: boolean;
   blur_mode?: BlurMode;
   manual_blur_boxes?: Array<Omit<ManualBlurBox, "id">>;
   blur_radius?: number;
@@ -127,6 +132,7 @@ export interface AutoDubbingFromUrlPayload {
   voice_profile_id?: string;
   voice_name?: string;
   remove_subtitles?: boolean;
+  use_ocr?: boolean;
   blur_mode?: BlurMode;
   manual_blur_boxes?: Array<Omit<ManualBlurBox, "id">>;
   blur_radius?: number;
@@ -143,6 +149,7 @@ export interface AutoDubbingFromUrlPayload {
   orig_audio_duck_volume?: number;
   style_preset?: string;
   translation_mode?: string;
+  pause_after_translate?: boolean;
   title?: string;
 }
 
@@ -154,7 +161,7 @@ export interface DubbingJobResponse {
   source_url?: string;
   video_url?: string;
   mode: DubbingMode;
-  status: "pending" | "processing" | "completed" | "failed";
+  status: "pending" | "processing" | "awaiting_review" | "completed" | "failed";
   progress_step?: string;
   progress_percent?: number;
   voice_source?: VoiceSource;
@@ -171,6 +178,7 @@ export interface DubbingJobResponse {
   subtitle_ass_url?: string;
   error_message?: string;
   remove_subtitles?: boolean;
+  use_ocr?: boolean;
   blur_mode?: BlurMode;
   bgm_ids?: string[];
   bgm_loop?: boolean;
@@ -182,8 +190,38 @@ export interface DubbingJobResponse {
   orig_audio_duck_volume?: number;
   warped_duration_sec?: number;
   avg_video_speed?: number;
+  pause_after_translate?: boolean;
+  resolved_video_url?: string;
+  total_duration_sec?: number;
   created_at: string;
   updated_at?: string;
+}
+
+export interface DubbingScriptResponse {
+  job_id: string;
+  title?: string;
+  status: DubbingJobResponse["status"];
+  mode: DubbingMode | string;
+  progress_step?: string;
+  progress_percent: number;
+  pause_after_translate: boolean;
+  source_url?: string;
+  resolved_video_url?: string;
+  output_video_url?: string;
+  cloudinary_url?: string;
+  subtitle_srt_url?: string;
+  style_preset?: string;
+  total_duration_sec: number;
+  segments_count: number;
+  segments: SubtitleSegment[];
+}
+
+export interface UpdateDubbingScriptPayload {
+  segments: SubtitleSegment[];
+}
+
+export interface ResumeRenderFromScriptPayload {
+  segments?: SubtitleSegment[];
 }
 
 export interface DubbingHistoryItem extends DubbingJobResponse {}

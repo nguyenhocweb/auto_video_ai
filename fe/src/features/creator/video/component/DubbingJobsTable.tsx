@@ -19,6 +19,7 @@ import { DubbingStatusBadge } from "./DubbingStatusBadge";
 import { DubbingVideoPreviewModal } from "./DubbingVideoPreviewModal";
 import { DubbingJobDetailModal } from "./DubbingJobDetailModal";
 import { QuickPublishModal } from "./QuickPublishModal";
+import { DubbingScriptReviewModal } from "@/src/features/creator/dubbing/component/DubbingScriptReviewModal";
 
 export const DubbingJobsTable: React.FC = () => {
   const [page, setPage] = useState<number>(1);
@@ -27,6 +28,7 @@ export const DubbingJobsTable: React.FC = () => {
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
   const [selectedDetailJob, setSelectedDetailJob] = useState<DubbingHistoryItem | null>(null);
   const [selectedPublishJob, setSelectedPublishJob] = useState<DubbingHistoryItem | null>(null);
+  const [scriptReviewJobId, setScriptReviewJobId] = useState<string | null>(null);
 
   useNotificationSocket();
   const { data, isLoading, isError, error, refetch } = useDubbingHistory(page, limit);
@@ -148,6 +150,20 @@ export const DubbingJobsTable: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {item.mode !== "download_only" && (item.status === "awaiting_review" || item.status === "completed" || (item.segments_count ?? 0) > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => setScriptReviewJobId(item.id)}
+                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                              item.status === "awaiting_review"
+                                ? "bg-indigo-600 text-white hover:bg-indigo-700"
+                                : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                            }`}
+                            title="Xem & chỉnh sửa kịch bản sau dịch"
+                          >
+                            {item.status === "awaiting_review" ? "Duyệt kịch bản" : "Kịch bản"}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedDetailJob(item)}
@@ -248,7 +264,15 @@ export const DubbingJobsTable: React.FC = () => {
       )}
 
       <DubbingVideoPreviewModal url={previewVideoUrl} onClose={() => setPreviewVideoUrl(null)} />
-      <DubbingJobDetailModal job={selectedDetailJob} onClose={() => setSelectedDetailJob(null)} />
+      <DubbingJobDetailModal
+        job={selectedDetailJob}
+        onClose={() => setSelectedDetailJob(null)}
+        onOpenScript={(id) => {
+          setSelectedDetailJob(null);
+          setScriptReviewJobId(id);
+        }}
+      />
+      <DubbingScriptReviewModal jobId={scriptReviewJobId} onClose={() => setScriptReviewJobId(null)} />
       <QuickPublishModal
         isOpen={!!selectedPublishJob}
         onClose={() => setSelectedPublishJob(null)}

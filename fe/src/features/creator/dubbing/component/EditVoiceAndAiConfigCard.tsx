@@ -30,6 +30,8 @@ interface EditVoiceAndAiConfigCardProps {
   onChangeVoiceVolume: (v: number) => void;
   removeSubtitles: boolean;
   onChangeRemoveSubtitles: (b: boolean) => void;
+  useOcr: boolean;
+  onChangeUseOcr: (b: boolean) => void;
   fontSize: number;
   onChangeFontSize: (s: number) => void;
   stylePreset: string;
@@ -63,6 +65,8 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
   onChangeVoiceVolume,
   removeSubtitles,
   onChangeRemoveSubtitles,
+  useOcr,
+  onChangeUseOcr,
   fontSize,
   onChangeFontSize,
   stylePreset,
@@ -209,12 +213,19 @@ export const EditVoiceAndAiConfigCard: React.FC<EditVoiceAndAiConfigCardProps> =
                 </span>
               </div>
             </div>
-            <input
-              type="checkbox"
-              checked={removeSubtitles}
-              onChange={(e) => onChangeRemoveSubtitles(e.target.checked)}
-              className="w-4 h-4 accent-blue-600 cursor-pointer shrink-0"
-            />
+            <input type="checkbox" checked={removeSubtitles} onChange={(e) => onChangeRemoveSubtitles(e.target.checked)} className="w-4 h-4 accent-blue-600 cursor-pointer shrink-0" />
+          </label>
+
+          <label className="flex items-center justify-between gap-3 cursor-pointer pt-2 border-t border-slate-100">
+            <div>
+              <span className="block text-xs font-bold text-slate-800">
+                Quét chữ cứng trên màn hình (OCR)
+              </span>
+              <span className="block text-[10px] text-slate-500">
+                Bật để đọc chuẩn tên riêng từ chữ trên video; tắt để bóc tách siêu tốc (~15–25s) bằng GPU ASR
+              </span>
+            </div>
+            <input type="checkbox" checked={useOcr} onChange={(e) => onChangeUseOcr(e.target.checked)} className="w-4 h-4 accent-blue-600 cursor-pointer shrink-0" />
           </label>
 
           {removeSubtitles && (

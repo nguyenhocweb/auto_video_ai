@@ -24,6 +24,7 @@ interface EditFinishedVideoRowProps {
   item: DubbingHistoryItem;
   isRetrying: boolean;
   onSelectDetail: (item: DubbingHistoryItem) => void;
+  onOpenScript: (jobId: string) => void;
   onWatchNow: (url: string) => void;
   onRetry: (id: string) => void;
   onDelete: (id: string) => void;
@@ -33,12 +34,18 @@ export const EditFinishedVideoRow: React.FC<EditFinishedVideoRowProps> = ({
   item,
   isRetrying,
   onSelectDetail,
+  onOpenScript,
   onWatchNow,
   onRetry,
   onDelete,
 }) => {
   const fullVideoUrl = resolveDubbingMediaUrl(item.cloudinary_url || item.output_video_url);
   const bgmList = item.bgm_names || [];
+  const canOpenScript =
+    item.status === "awaiting_review" ||
+    item.status === "completed" ||
+    (item.segments_count ?? 0) > 0 ||
+    Boolean(item.subtitle_srt_url);
 
   return (
     <tr className="hover:bg-slate-50/80 transition-colors">
@@ -109,6 +116,22 @@ export const EditFinishedVideoRow: React.FC<EditFinishedVideoRowProps> = ({
 
       <td className="py-3 px-3 text-right">
         <div className="flex items-center justify-end gap-1.5 flex-wrap">
+          {canOpenScript && item.mode !== "download_only" && (
+            <button
+              type="button"
+              onClick={() => onOpenScript(item.id)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition-colors ${
+                item.status === "awaiting_review"
+                  ? "text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs"
+                  : "text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200"
+              }`}
+              title="Xem & chỉnh sửa kịch bản sau dịch (mốc giây, thoại gốc, bản dịch)"
+            >
+              <FaFileAlt className="text-[10px]" />
+              {item.status === "awaiting_review" ? "Duyệt & Sửa kịch bản" : "Xem kịch bản"}
+            </button>
+          )}
+
           {fullVideoUrl && item.status === "completed" && (
             <>
               <button
