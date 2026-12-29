@@ -13,7 +13,10 @@ import { computeSegmentWps } from "../service/dubbing.script.service";
 import { SubtitleSegment } from "../type/dubbing.type";
 import { ScriptFilterMode } from "../component/ScriptReviewToolbar";
 
+export type ScriptViewMode = "rows" | "bulk";
+
 export const useDubbingScriptReviewState = (jobId: string | null, onClose: () => void) => {
+  const [viewMode, setViewMode] = useState<ScriptViewMode>("rows");
   const [draftSegments, setDraftSegments] = useState<SubtitleSegment[]>([]);
   const [baselineMap, setBaselineMap] = useState<Record<number, string>>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -25,6 +28,7 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
   const [findText, setFindText] = useState("");
   const [replaceText, setReplaceText] = useState("");
   const [undoSnapshot, setUndoSnapshot] = useState<SubtitleSegment[] | null>(null);
+  const [bulkUndoSnapshot, setBulkUndoSnapshot] = useState<SubtitleSegment[] | null>(null);
   const [showVideoPreview, setShowVideoPreview] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
@@ -51,6 +55,7 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
     setShowReplaceBar(false);
     setHasUnsavedChanges(false);
     setUndoSnapshot(null);
+    setBulkUndoSnapshot(null);
     setPage(1);
   }, [jobId]);
 
@@ -60,6 +65,7 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
     setBaselineMap(Object.fromEntries((scriptData.segments || []).map((s) => [s.id, s.text_translated || ""])));
     setHasUnsavedChanges(false);
     setUndoSnapshot(null);
+    setBulkUndoSnapshot(null);
     setPage(1);
   }, [scriptData]);
 
@@ -165,6 +171,28 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
     toast.info("Đã hoàn tác thao tác thay thế hàng loạt.");
   };
 
+  const handleApplyBulkUpdates = (updatesBySegId: Record<number, string>, matchedCount: number) => {
+    setBulkUndoSnapshot(draftSegments);
+    setDraftSegments((prev) =>
+      prev.map((seg) =>
+        Object.prototype.hasOwnProperty.call(updatesBySegId, seg.id)
+          ? { ...seg, text_translated: updatesBySegId[seg.id] }
+          : seg
+      )
+    );
+    setHasUnsavedChanges(true);
+    toast.success(
+      `Đã áp dụng ${matchedCount} đoạn vào kịch bản! Bấm "Lưu kịch bản" hoặc "Duyệt & Tiếp Tục" để hoàn tất.`
+    );
+  };
+
+  const handleUndoBulk = () => {
+    if (!bulkUndoSnapshot) return;
+    setDraftSegments(bulkUndoSnapshot);
+    setBulkUndoSnapshot(null);
+    toast.info("Đã hoàn tác lần dán toàn bộ vừa rồi.");
+  };
+
   const handleSeekToSec = (sec: number) => {
     if (!showVideoPreview) setShowVideoPreview(true);
     setTimeout(() => {
@@ -204,19 +232,20 @@ export const useDubbingScriptReviewState = (jobId: string | null, onClose: () =>
   };
 
   return {
+    viewMode, setViewMode,
     scriptData, isLoading, isFetching, isError, error, refetch,
     draftSegments, baselineMap, filteredSegments, pagedSegments, indexLookup,
     issueCount, editedCount, previewVideoUrl, videoRef,
     searchQuery, setSearchQuery, filterMode, setFilterMode,
     safePage, totalPages, setPage, pageSize, setPageSize,
     showReplaceBar, setShowReplaceBar, findText, setFindText, replaceText, setReplaceText,
-    undoSnapshot, showVideoPreview, setShowVideoPreview,
+    undoSnapshot, bulkUndoSnapshot, showVideoPreview, setShowVideoPreview,
     deleteTargetId, setDeleteTargetId, confirmCloseOpen, setConfirmCloseOpen,
     isSaving: updateMutation.isPending,
     isResuming: resumeMutation.isPending,
     isBusy: updateMutation.isPending || resumeMutation.isPending,
     handleChangeTranslated, handleChangeTiming, handleRestoreOriginal,
-    handleApplyReplaceAll, handleUndoReplace, handleSeekToSec,
+    handleApplyReplaceAll, handleUndoReplace, handleApplyBulkUpdates, handleUndoBulk, handleSeekToSec,
     handleSaveOnly, handleSaveAndResume, handleConfirmDelete, handleRequestClose,
   };
 };

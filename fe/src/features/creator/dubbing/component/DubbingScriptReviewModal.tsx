@@ -2,22 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  FaChevronLeft,
-  FaChevronRight,
-  FaDownload,
-  FaFileAlt,
-  FaRocket,
-  FaSave,
-  FaSpinner,
-  FaSyncAlt,
-  FaTimes,
-} from "react-icons/fa";
+import { FaFileAlt, FaSpinner, FaSyncAlt, FaTimes } from "react-icons/fa";
 import { ConfirmModal } from "@/src/core/components/layout/public-ConfirmModal";
 import { useDubbingScriptReviewState } from "../hook/useDubbingScriptReviewState";
-import { downloadSegmentsAsSrt } from "../service/dubbing.script.service";
 import { ScriptReviewToolbar } from "./ScriptReviewToolbar";
 import { ScriptSegmentRow } from "./ScriptSegmentRow";
+import { ScriptBulkEditorPanel } from "./ScriptBulkEditorPanel";
+import { ScriptReviewFooter } from "./ScriptReviewFooter";
 
 interface DubbingScriptReviewModalProps {
   jobId: string | null;
@@ -98,6 +89,8 @@ export const DubbingScriptReviewModal: React.FC<DubbingScriptReviewModalProps> =
 
         {!st.isLoading && !st.isError && (
           <ScriptReviewToolbar
+            viewMode={st.viewMode}
+            onChangeViewMode={st.setViewMode}
             totalCount={st.draftSegments.length}
             filteredCount={st.filteredSegments.length}
             issueCount={st.issueCount}
@@ -169,6 +162,14 @@ export const DubbingScriptReviewModal: React.FC<DubbingScriptReviewModalProps> =
                 Tải lại kịch bản
               </button>
             </div>
+          ) : st.viewMode === "bulk" ? (
+            <ScriptBulkEditorPanel
+              segments={st.draftSegments}
+              videoTitle={st.scriptData?.title}
+              onApplyBulkUpdates={st.handleApplyBulkUpdates}
+              canUndoBulk={Boolean(st.bulkUndoSnapshot)}
+              onUndoBulk={st.handleUndoBulk}
+            />
           ) : st.pagedSegments.length === 0 ? (
             <div className="py-16 text-center text-slate-500 space-y-1">
               <p className="text-sm font-semibold text-slate-700">Không có đoạn thoại nào phù hợp bộ lọc</p>
@@ -194,69 +195,23 @@ export const DubbingScriptReviewModal: React.FC<DubbingScriptReviewModalProps> =
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <select
-              value={st.pageSize}
-              onChange={(e) => st.setPageSize(Number(e.target.value))}
-              className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-700 focus:outline-none focus:border-blue-500"
-            >
-              <option value={20}>20 câu / trang</option>
-              <option value={50}>50 câu / trang</option>
-              <option value={100}>100 câu / trang</option>
-            </select>
-            <div className="flex items-center gap-1 font-mono tabular-nums">
-              <button
-                type="button"
-                disabled={st.safePage <= 1}
-                onClick={() => st.setPage(st.safePage - 1)}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-100"
-              >
-                <FaChevronLeft className="text-[10px]" />
-              </button>
-              <span className="px-1.5">
-                {st.safePage}/{st.totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={st.safePage >= st.totalPages}
-                onClick={() => st.setPage(st.safePage + 1)}
-                className="p-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40 hover:bg-slate-100"
-              >
-                <FaChevronRight className="text-[10px]" />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={st.draftSegments.length === 0}
-              onClick={() => downloadSegmentsAsSrt(st.draftSegments, `script_${jobId.slice(-6)}.srt`)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold disabled:opacity-40"
-            >
-              <FaDownload className="text-[11px]" /> Tải .SRT
-            </button>
-            <button
-              type="button"
-              disabled={st.isBusy || st.draftSegments.length === 0}
-              onClick={st.handleSaveOnly}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold disabled:opacity-40"
-            >
-              {st.isSaving ? <FaSpinner className="animate-spin" /> : <FaSave />}
-              Lưu kịch bản
-            </button>
-            <button
-              type="button"
-              disabled={st.isBusy || isJobRunning || st.draftSegments.length === 0}
-              onClick={st.handleSaveAndResume}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors disabled:opacity-40"
-            >
-              {st.isResuming ? <FaSpinner className="animate-spin" /> : <FaRocket />}
-              {isAwaitingReview ? "Duyệt & Tiếp Tục Lồng Tiếng / Render" : "Lưu & Render Lại Video"}
-            </button>
-          </div>
-        </div>
+        <ScriptReviewFooter
+          jobId={jobId}
+          draftSegments={st.draftSegments}
+          showPagination={st.viewMode === "rows"}
+          pageSize={st.pageSize}
+          onChangePageSize={st.setPageSize}
+          safePage={st.safePage}
+          totalPages={st.totalPages}
+          onChangePage={st.setPage}
+          isBusy={st.isBusy}
+          isSaving={st.isSaving}
+          isResuming={st.isResuming}
+          isJobRunning={isJobRunning}
+          isAwaitingReview={isAwaitingReview}
+          onSaveOnly={st.handleSaveOnly}
+          onSaveAndResume={st.handleSaveAndResume}
+        />
       </div>
 
       <ConfirmModal
